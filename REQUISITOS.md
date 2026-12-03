@@ -201,7 +201,7 @@ pruebas.
 
 Autenticación, panel, CRUD de movimientos, categorías de gasto, filtros,
 cálculo de balance, alerta de saldo negativo, persistencia Supabase,
-RLS, gráficos básicos y despliegue Netlify.
+RLS, gráficos básicos y despliegue en GitHub Pages.
 
 ### Mejoras posteriores (fuera del MVP)
 

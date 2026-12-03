@@ -231,3 +231,17 @@ marcar tareas completadas sin ejecutar las pruebas correspondientes.
 -   [ ] **P0** Crear el repositorio remoto en GitHub, configurar `origin` y ejecutar el primer `git push`.
 
 **Evidencia (2026-12-02):** auditoría de credenciales sin hallazgos de `service_role`, claves privadas ni tokens; `.env.local` solo contiene la URL del proyecto y la clave pública `sb_publishable_…`, y está ignorado por `.gitignore`. `npm test` → 7/7 y `npm run build` correcto (9,81 s; CSS 43,42 kB, JS 627,82 kB — solo advertencia de chunk >500 kB). `npm audit` reporta 1 vulnerabilidad alta y 1 moderada en Vite 5 (dependencia de desarrollo); no afecta al bundle publicado, pero se recomienda planificar la actualización mayor de Vite. El servidor de desarrollo ya no se expone en la red local por defecto. Falta únicamente crear el remoto y publicar.
+
+## Fase 21 --- Migración del despliegue a GitHub Pages
+
+-   [x] **P0** Configurar `base: '/PocketControl/'` para el build y `vite preview` en `vite.config.js`, manteniendo `/` en el dev server.
+-   [x] **P0** Incluir `import.meta.env.BASE_URL` en los `redirectTo` de OAuth y recuperación de contraseña (`src/services/authService.js`).
+-   [x] **P0** Crear `.github/workflows/deploy.yml` con build, artifact y deploy a GitHub Pages, secretos de Supabase y `configure-pages` con `enablement: true`.
+-   [x] **P0** Actualizar `README.md`, `AGENTS.md`, `REQUISITOS.md` y la nota de `AuthPage.jsx` con la nueva plataforma y URLs.
+-   [x] **P0** Ejecutar `npm ci`, `npm test` (7/7) y `npm run build`; verificar `npm run preview` en `http://localhost:4173/PocketControl/` (HTML, JS y CSS con 200 y sin errores de consola).
+-   [ ] **P0** Registrar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en **Settings → Secrets and variables → Actions**.
+-   [ ] **P0** Registrar `https://danyarroyave97.github.io/PocketControl/` en **Authentication → URL Configuration** de Supabase (Site URL y Redirect URLs).
+-   [ ] **P0** Eliminar `netlify.toml` y `public/_redirects` (pendiente de confirmación del usuario).
+-   [ ] **P0** Hacer push a `main`, comprobar el workflow en **Actions** y que la URL publicada responda 200.
+
+**Evidencia (2026-12-03):** `npm ci` (140 paquetes), `npm test` → 7/7, `npm run build` correcto (14,60 s; CSS 43,42 kB, JS 627,86 kB — solo advertencia de chunk >500 kB; assets con prefijo `/PocketControl/`). `npm run preview` sirvió `/PocketControl/` con HTML, JS y CSS en 200; la pantalla de autenticación se renderizó con estilos, fuentes y sin errores de consola. La base también se aplica a `vite preview` (`isPreview`) porque ese comando resuelve la configuración como `serve` y, de lo contrario, no podría servir los assets bajo `/PocketControl/`. Pendientes las acciones manuales de secretos, Supabase, borrado de archivos de Netlify y push.

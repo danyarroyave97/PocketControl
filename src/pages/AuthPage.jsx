@@ -358,7 +358,7 @@ export default function AuthPage({ onAuthSuccess }) {
           </div>
         )}
 
-        {/* Nota informativa de despliegue en Netlify y Supabase */}
+        {/* Nota informativa de despliegue en GitHub Pages y Supabase */}
         <div className="text-[11px] text-center text-on-surface-variant/80 border-t border-surface-container pt-3 leading-relaxed">
           🔒 PocketControl protege tus datos con autenticación segura y Row Level Security (RLS) en Supabase.
         </div>

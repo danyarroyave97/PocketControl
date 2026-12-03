@@ -41,7 +41,7 @@ export const authService = {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: window.location.origin + import.meta.env.BASE_URL,
       },
     });
     if (error) throw error;
@@ -87,7 +87,7 @@ export const authService = {
       throw new Error('Supabase no está configurado.');
     }
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+      redirectTo: window.location.origin + import.meta.env.BASE_URL,
     });
     if (error) throw error;
     return data;

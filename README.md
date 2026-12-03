@@ -2,7 +2,7 @@
 
 Aplicación web de finanzas personales para registrar ingresos y gastos, clasificarlos por categoría y consultar el balance disponible en pesos colombianos (COP).
 
-> **Demo en producción:** [https://pocketcontrol97.netlify.app/](https://pocketcontrol97.netlify.app/)
+> **Demo en producción:** [https://danyarroyave97.github.io/PocketControl/](https://danyarroyave97.github.io/PocketControl/)
 
 ## Descripción
 
@@ -37,7 +37,7 @@ El proyecto está pensado para uso personal y como base de un MVP de finanzas pe
 | Estilos | Tailwind CSS 3 + CSS Modules |
 | Autenticación y base de datos | Supabase (Auth + PostgreSQL) |
 | Gráficos | Chart.js + react-chartjs-2 |
-| Despliegue | Netlify |
+| Despliegue | GitHub Pages |
 | Pruebas | Node.js (`node:test`) |
 
 ## Estructura del proyecto
@@ -50,13 +50,13 @@ PocketControl/
 ├─ vite.config.js
 ├─ tailwind.config.js
 ├─ postcss.config.js
-├─ netlify.toml                # Configuración de build y despliegue
+├─ .github/
+│  └─ workflows/
+│     └─ deploy.yml            # Build y despliegue automático a GitHub Pages
 ├─ .nvmrc                      # Versión recomendada de Node.js
 ├─ .env.example                # Plantilla de variables de entorno
 ├─ .gitignore
 ├─ README.md
-├─ public/
-│  └─ _redirects               # Redirección SPA para Netlify
 ├─ src/
 │  ├─ components/              # Componentes reutilizables y de interfaz
 │  │  └─ views/                # Vistas principales del dashboard
@@ -84,13 +84,13 @@ PocketControl/
 - npm.
 - Un proyecto de Supabase.
 - Git.
-- Una cuenta de Netlify para el despliegue (opcional para desarrollo local).
+- Una cuenta de GitHub para el despliegue (opcional para desarrollo local).
 
 ## Instalación local
 
 ```bash
-git clone https://github.com/TU-USUARIO/pocketcontrol.git
-cd pocketcontrol
+git clone https://github.com/danyarroyave97/PocketControl.git
+cd PocketControl
 npm install
 ```
 
@@ -139,7 +139,7 @@ La aplicación estará disponible en [http://localhost:5173](http://localhost:51
 3. Verifica que RLS esté habilitado en `public.transactions`, `public.transaction_types` y `public.transaction_categories`.
 4. En **Authentication → URL Configuration**, registra:
    - `http://localhost:5173` para desarrollo local.
-   - `https://pocketcontrol97.netlify.app` para producción.
+   - `https://danyarroyave97.github.io/PocketControl/` para producción.
 5. Habilita el proveedor de autenticación por correo electrónico.
 6. Opcionalmente, activa Google o GitHub en **Authentication → Providers**. Los `Client ID` y `Client Secret` se configuran en Supabase, nunca en este repositorio.
 7. Prueba registro, inicio de sesión, cierre de sesión y recuperación de contraseña.
@@ -152,7 +152,7 @@ La guía detallada y las consultas de verificación están en [`supabase/README_
 | --- | --- |
 | `npm run dev` | Inicia el servidor de desarrollo con recarga en caliente |
 | `npm run build` | Genera el build de producción en `dist/` |
-| `npm run preview` | Sirve localmente el build de producción |
+| `npm run preview` | Sirve localmente el build de producción en `http://localhost:4173/PocketControl/` |
 | `npm test` | Ejecuta las pruebas de cálculos y validaciones financieras |
 
 Por defecto, el servidor de desarrollo escucha solo en `localhost`. Si necesitas probar la app desde un móvil conectado a la misma red:
@@ -170,23 +170,22 @@ npm test
 npm run build
 ```
 
-## Despliegue en Netlify
+## Despliegue en GitHub Pages
 
-El despliegue recomendado es continuo desde GitHub:
+El despliegue es continuo mediante el workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Cada push a `main` o una ejecución manual desde **Actions** compila la app y la publica en GitHub Pages.
 
-1. Sube el repositorio a GitHub.
-2. En Netlify, selecciona **Add new site → Import an existing project**.
-3. Conecta el repositorio.
-4. Netlify tomará la configuración de `netlify.toml`:
-   - **Build command:** `npm run build`
-   - **Publish directory:** `dist`
-5. En **Site configuration → Environment variables**, registra:
+1. Sube el repositorio a GitHub en la rama `main`.
+2. En **Settings → Pages → Source**, selecciona **GitHub Actions**. El workflow también intenta activar Pages automáticamente con `configure-pages` (`enablement: true`); si el repositorio lo impide por políticas, actívalo manualmente.
+3. En **Settings → Secrets and variables → Actions**, añade los secretos:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-6. Despliega y verifica la autenticación y el CRUD desde el dominio publicado.
-7. Añade el dominio de Netlify a las **Redirect URLs** de Supabase Auth.
+4. Ejecuta el workflow desde **Actions → Deploy to GitHub Pages → Run workflow** (o haz push a `main`).
+5. Verifica que `https://danyarroyave97.github.io/PocketControl/` responda y que la autenticación y el CRUD funcionen.
+6. Añade `https://danyarroyave97.github.io/PocketControl/` a las **Redirect URLs** de Supabase Auth.
 
-La carpeta `dist/` **no se sube al repositorio**: Netlify la genera automáticamente durante el build. El archivo `public/_redirects` ya configura las rutas de la SPA.
+El build de producción usa `base: '/PocketControl/'` en `vite.config.js`, de modo que los assets se resuelven bajo la ruta del proyecto. La carpeta `dist/` **no se sube al repositorio**: el workflow la genera y publica como artefacto de Pages.
+
+> **Nota:** sin los secretos de Supabase, el workflow publica la app sin configuración y el inicio de sesión no funciona. Las claves son públicas (`anon`/`publishable`); nunca uses `service_role` en el frontend.
 
 ## Seguridad
 

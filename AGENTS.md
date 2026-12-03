@@ -23,7 +23,7 @@ autorización.
 -   Chart.js y `react-chartjs-2`.
 -   CSS estándar o CSS Modules; evitar añadir frameworks sin
     justificarlo.
--   Netlify para despliegue.
+-   GitHub Pages para despliegue.
 
 ## Principios de arquitectura
 
