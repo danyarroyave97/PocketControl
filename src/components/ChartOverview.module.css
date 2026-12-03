@@ -1,0 +1,96 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+  }
+}
+
+.chartCard {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .chartCard {
+    padding: var(--space-6);
+  }
+}
+
+.chartHeader {
+  margin-bottom: var(--space-3);
+}
+
+.chartTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 2px;
+}
+
+@media (min-width: 640px) {
+  .chartTitle {
+    font-size: 1rem;
+  }
+}
+
+.chartSubtitle {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+@media (min-width: 640px) {
+  .chartSubtitle {
+    font-size: 0.8125rem;
+  }
+}
+
+.canvasWrapper {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  min-height: 220px;
+  max-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.emptyChartMessage {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  padding: var(--space-4);
+}
+
+.summaryText {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  word-break: break-word;
+}
+
+@media (min-width: 640px) {
+  .summaryText {
+    font-size: 0.8125rem;
+  }
+}

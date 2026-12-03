@@ -1,0 +1,13 @@
+-- ==============================================================================
+-- PocketControl - Migración 0003: Almacenamiento (Supabase Storage)
+-- ==============================================================================
+
+-- El MVP de PocketControl no requiere almacenamiento de archivos (Supabase Storage)
+-- porque los registros de ingresos y gastos son manuales sin comprobantes adjuntos.
+--
+-- Si en fases futuras se aprueba el soporte de recibos o comprobantes:
+-- 1. Se creará un bucket privado (ej: "receipts").
+-- 2. Se configurarán políticas RLS en storage.objects limitadas a auth.uid().
+--
+-- Por el momento, este archivo documenta formalmente la ausencia intencional de buckets
+-- para preservar el principio de mínimo privilegio y delimitar el alcance del MVP.

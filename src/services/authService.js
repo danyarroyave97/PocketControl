@@ -1,0 +1,95 @@
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
+
+export const authService = {
+  /**
+   * Registro con correo y contraseña.
+   */
+  async signUp(email, password) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado. Revisa tu archivo .env.local.');
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Inicio de sesión con correo y contraseña.
+   */
+  async signIn(email, password) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado. Revisa tu archivo .env.local.');
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Inicio de sesión con proveedores OAuth (Google, GitHub, etc.)
+   */
+  async signInWithOAuth(provider = 'google') {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado. Revisa tu archivo .env.local.');
+    }
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Cierre de sesión.
+   */
+  async signOut() {
+    if (!isSupabaseConfigured) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  },
+
+  /**
+   * Obtiene la sesión actual.
+   */
+  async getSession() {
+    if (!isSupabaseConfigured) return null;
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    return data.session;
+  },
+
+  /**
+   * Suscribe a cambios en el estado de autenticación.
+   */
+  onAuthStateChange(callback) {
+    if (!isSupabaseConfigured) {
+      return { data: { subscription: { unsubscribe: () => {} } } };
+    }
+    return supabase.auth.onAuthStateChange((event, session) => {
+      callback(event, session);
+    });
+  },
+
+  /**
+   * Solicitud de recuperación de contraseña.
+   */
+  async resetPassword(email) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    if (error) throw error;
+    return data;
+  },
+};

@@ -1,0 +1,211 @@
+# REQUISITOS.md --- PocketControl
+
+## 1. Visión y objetivo
+
+PocketControl es una aplicación web transaccional de uso personal que
+permite registrar ingresos y gastos manualmente, clasificarlos y
+consultar el balance resultante en pesos colombianos.
+
+**Objetivo principal:** conocer el saldo calculado a partir de los
+movimientos registrados y controlar los gastos por categoría.
+
+## 2. Alcance: informativo vs. transaccional
+
+PocketControl no es un sitio informativo ni una landing page. Es una
+aplicación transaccional privada: requiere autenticación, persistencia
+de datos, operaciones CRUD y controles de acceso por usuario.
+
+El MVP no contempla conexión a bancos, ejecución de pagos,
+transferencias, presupuestos, múltiples cuentas, asesoría financiera,
+importación de extractos ni módulos administrativos para terceros.
+
+## 3. Actor y permisos
+
+### Usuario principal / administrador de su cuenta personal
+
+-   Registrarse e iniciar sesión.
+-   Consultar exclusivamente sus propios movimientos.
+-   Crear, editar y eliminar sus movimientos.
+-   Consultar indicadores y aplicar filtros.
+-   Cerrar sesión.
+
+No existe un administrador global ni roles adicionales en el MVP. El
+usuario autenticado es propietario de sus datos.
+
+## 4. Módulos
+
+### Módulo 1 --- Autenticación y panel principal
+
+-   Registro e inicio de sesión mediante Supabase Auth.
+-   Cierre de sesión.
+-   Recuperación de contraseña, si se habilita en Supabase.
+-   Protección de rutas privadas.
+-   Panel con saldo, ingresos y gastos acumulados según el periodo
+    predeterminado.
+-   Alerta visual cuando el balance calculado sea negativo.
+-   Gráficos resumidos y últimos movimientos.
+
+### Módulo 2 --- Registro y gestión de movimientos
+
+-   Crear movimientos de ingreso o gasto.
+-   Consultar, editar y eliminar movimientos propios.
+-   Campos: tipo, monto, descripción, fecha y categoría cuando aplique.
+-   Categorías de gasto permitidas: fijo, variable, hormiga y factura.
+-   Categorías opcionales de ingreso: nomina, ocasional, negocio,
+    rendimiento y otro.
+-   Validación tanto en frontend como en base de datos.
+
+### Módulo 3 --- Consulta, filtros y balance financiero
+
+-   Listar movimientos ordenados por fecha descendente y creación
+    reciente.
+-   Filtrar por tipo, categoría y rango de fechas.
+-   Calcular ingresos, gastos y balance para el conjunto de movimientos
+    que corresponda al periodo seleccionado.
+-   Actualizar indicadores después de cada operación exitosa.
+-   Mostrar estados vacíos y errores de consulta.
+
+## 5. Reglas de negocio
+
+1.  Cada movimiento debe ser de tipo `income` o `expense`.
+2.  El monto debe ser numérico y estrictamente mayor que cero.
+3.  Los campos obligatorios no pueden estar vacíos.
+4.  La descripción es obligatoria.
+5.  La fecha es obligatoria.
+6.  Todo gasto debe tener una categoría válida: `fijo`, `variable`,
+    `hormiga` o `factura`.
+7.  Los ingresos pueden llevar una categoría opcional: `nomina`,
+    `ocasional`, `negocio`, `rendimiento` u `otro`, o ninguna (`null`).
+    *(Cambio autorizado el 2026-11-06: reactivación solicitada por el
+    usuario; antes eran `null` en el MVP.)*
+8.  El balance se calcula como ingresos menos gastos.
+9.  Si el balance es menor que cero, se muestra una alerta visual y
+    textual.
+10. El balance no se introduce manualmente ni se guarda como dato
+    editable.
+11. Cada usuario solo puede acceder a sus propios movimientos.
+12. La moneda de la aplicación es COP; no hay conversión de moneda.
+
+## 6. Historias de usuario
+
+-   Como usuario, quiero crear una cuenta para mantener mis movimientos
+    privados.
+-   Como usuario, quiero iniciar y cerrar sesión para controlar el
+    acceso a mi información.
+-   Como usuario, quiero registrar un ingreso para reflejar dinero
+    recibido.
+-   Como usuario, quiero registrar un gasto y asignarle una categoría
+    para entender en qué gasto.
+-   Como usuario, quiero editar un movimiento para corregir errores.
+-   Como usuario, quiero eliminar un movimiento para retirar un registro
+    incorrecto.
+-   Como usuario, quiero ver ingresos, gastos y balance para conocer mi
+    situación registrada.
+-   Como usuario, quiero filtrar movimientos por fecha, tipo y categoría
+    para encontrar registros.
+-   Como usuario, quiero recibir una alerta cuando mi balance sea
+    negativo para identificar esa situación.
+
+## 7. Validaciones
+
+  -----------------------------------------------------------------------
+  Campo                               Regla
+  ----------------------------------- -----------------------------------
+  Tipo                                Obligatorio; solo `income` o
+                                      `expense`.
+
+  Monto                               Obligatorio; numérico; mayor que 0;
+                                      precisión máxima de 2 decimales a
+                                      nivel de base de datos.
+
+  Descripción                         Obligatoria; después de quitar
+                                      espacios no puede quedar vacía;
+                                      longitud máxima configurable,
+                                      inicialmente 150 caracteres.
+
+  Fecha                               Obligatoria; fecha válida.
+
+  Categoría                           Obligatoria para gastos y limitada
+                                      a las cuatro categorías permitidas;
+                                      nula para ingresos.
+  -----------------------------------------------------------------------
+
+La interfaz debe mostrar mensajes claros y conservar los datos válidos
+del formulario cuando ocurra un error recuperable. PostgreSQL debe
+imponer las restricciones críticas.
+
+## 8. Criterios de aceptación
+
+### Autenticación
+
+-   Un usuario puede registrarse e iniciar sesión con Supabase Auth.
+-   Las vistas privadas no muestran datos antes de validar la sesión.
+-   Al cerrar sesión se limpia el estado privado y se vuelve a la
+    pantalla de acceso.
+-   Un usuario no puede consultar movimientos de otra cuenta, incluso
+    manipulando solicitudes desde el navegador.
+
+### Movimientos
+
+-   Un ingreso válido se guarda y aparece en el listado.
+-   Un gasto válido requiere categoría.
+-   Se rechazan montos cero, negativos, vacíos o no numéricos.
+-   Se rechazan descripción y fecha vacías.
+-   Un movimiento puede editarse y eliminarse con confirmación.
+-   Los cambios persisten al recargar la aplicación.
+
+### Balance y filtros
+
+-   Ingresos = suma de montos de movimientos `income`.
+-   Gastos = suma de montos de movimientos `expense`.
+-   Balance = ingresos - gastos.
+-   Los indicadores reflejan el periodo seleccionado y los filtros
+    aplicables de forma consistente.
+-   Un balance negativo activa una alerta visible y textual.
+-   Los filtros no permiten ver datos de otro usuario.
+
+### Experiencia
+
+-   La aplicación funciona en móvil, tablet y escritorio.
+-   Se muestran estados de carga, error y vacío.
+-   Los campos tienen etiquetas y errores comprensibles.
+-   La información importante no depende exclusivamente del color.
+
+## 9. Supuestos configurables
+
+-   El periodo inicial del panel será el mes calendario actual para los
+    ingresos y gastos del mes; la tarjeta «Dinero Disponible» muestra el
+    saldo acumulado de todos los movimientos y, debajo, el balance del
+    mes en curso. En pantallas pequeñas el mes se abrevia (`Nov 26`);
+    desde 640 px se muestra completo (`Noviembre de 2026`); los textos
+    largos de una sola línea (saludo y línea de balance) reducen su
+    tamaño para no partirse ni recortarse.
+-   El listado inicial mostrará todos los movimientos del periodo
+    seleccionado, ordenados del más reciente al más antiguo.
+-   La descripción tendrá un máximo inicial de 150 caracteres.
+-   Los movimientos se registran manualmente.
+-   La zona horaria de presentación será `America/Bogota`.
+-   Los montos se mostrarán con formato de moneda `es-CO` y
+    código/moneda COP, sin decimales (redondeo al peso). La base de
+    datos conserva hasta dos decimales por si se requiere precisión
+    interna, pero la interfaz no los muestra.
+-   Los ingresos no tendrán categoría en esta primera versión.
+
+Estos supuestos pueden modificarse sin alterar la seguridad ni la
+integridad de datos, siempre que se actualice la documentación y las
+pruebas.
+
+## 10. MVP y evolución
+
+### MVP
+
+Autenticación, panel, CRUD de movimientos, categorías de gasto, filtros,
+cálculo de balance, alerta de saldo negativo, persistencia Supabase,
+RLS, gráficos básicos y despliegue Netlify.
+
+### Mejoras posteriores (fuera del MVP)
+
+Exportación CSV, presupuestos, metas de ahorro, múltiples cuentas,
+movimientos recurrentes, importación bancaria, reportes avanzados y
+notificaciones. Requieren priorización y aprobación antes de
+implementarse.

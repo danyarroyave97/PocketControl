@@ -1,0 +1,52 @@
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-4);
+  font-size: 0.95rem;
+  border: 1px solid transparent;
+}
+
+.iconWrapper {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content {
+  flex: 1;
+}
+
+.title {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.danger {
+  background-color: var(--color-danger-surface);
+  color: #991B1B;
+  border-color: #F87171;
+}
+
+.warning {
+  background-color: var(--color-warning-surface);
+  color: #92400E;
+  border-color: #FBBF24;
+}
+
+.info {
+  background-color: #EFF6FF;
+  color: #1E40AF;
+  border-color: #93C5FD;
+}
+
+.success {
+  background-color: var(--color-primary-surface);
+  color: #065F46;
+  border-color: #6EE7B7;
+}

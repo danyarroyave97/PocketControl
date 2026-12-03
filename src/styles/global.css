@@ -1,0 +1,181 @@
+@import './variables.css';
+
+/*
+ * Tailwind se compila en el build (tailwind.config.js + postcss.config.js).
+ * Antes se cargaba desde el CDN y, si esa descarga fallaba, la app quedaba
+ * sin estilos en el celular.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Iconos de Google Material Symbols (la fuente se carga en index.html). */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Mismo fondo que el body (bg-surface): evita una franja del color por
+     defecto en el margen derecho cuando el navegador muestra scrollbar clásica. */
+  background-color: #faf8ff;
+}
+
+@media (max-width: 639.98px) {
+  html {
+    /* En móvil, repartir el espacio reservado para la barra de
+       desplazamiento en ambos lados: el contenido queda centrado y con el
+       mismo margen a izquierda y derecha. En overlay (celular) no tiene
+       efecto; en escritorio no se aplica. */
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  line-height: 1.5;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.app-viewport {
+  min-height: 100vh;
+}
+
+/* Solo en móvil (<640 px): carcasa a pantalla completa; el contenido
+   se desplaza dentro de `.app-main` y la barra inferior queda en flujo
+   normal pegada al borde inferior real. Tablet y escritorio conservan
+   el comportamiento anterior (scroll de ventana y barra fija). */
+@media (max-width: 639.98px) {
+  .app-viewport {
+    display: flex;
+    flex-direction: column;
+    height: 100vh; /* respaldo para navegadores sin soporte de dvh */
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden; /* la página no se desplaza; desplaza solo el contenido */
+  }
+
+  .app-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Enfoque visible y accesible */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Reducción de movimiento */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* Ocultar barra de scroll para elementos deslizables horizontalmente en móvil */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Layout general */
+.app-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .main-content {
+    padding: var(--space-6);
+  }
+}
+
+/* Utilidades de ayuda y estados */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.badge-income {
+  background-color: var(--color-primary-surface);
+  color: #065F46;
+}
+
+.badge-expense {
+  background-color: var(--color-danger-surface);
+  color: #991B1B;
+}
+
+.badge-category {
+  background-color: #E2E8F0;
+  color: #334155;
+}
