@@ -19,6 +19,12 @@ import {
   loadDemoTransactions,
   resetDemoTransactions,
 } from '../src/services/demoService.js';
+import {
+  parseAuthRedirect,
+  recoveryLinkErrorMessage,
+  validateNewPassword,
+  passwordUpdateErrorMessage,
+} from '../src/utils/authFlow.js';
 
 console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
 
@@ -334,6 +340,74 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   assert.strictEqual(restored.length, demo.length, 'Reiniciar debe devolver los datos originales');
 
   console.log('✓ Prueba 8 superada: Modo invitado con datos válidos y guardado local');
+}
+
+// 9. Enlaces de correo: detección del retorno y nueva contraseña
+{
+  const base = 'https://danyarroyave97.github.io/PocketControl/';
+
+  // Enlace de recuperación (flujo implícito: datos en el hash).
+  const recovery = parseAuthRedirect(
+    `${base}#access_token=abc123&refresh_token=def456&expires_in=3600&token_type=bearer&type=recovery`
+  );
+  assert.strictEqual(recovery.kind, 'recovery', 'El enlace del correo debe reconocerse como recuperación');
+  assert.strictEqual(recoveryLinkErrorMessage(recovery), '', 'Un enlace válido no debe mostrar error');
+
+  // Inicio de sesión normal (OAuth) y flujo PKCE.
+  assert.strictEqual(
+    parseAuthRedirect(`${base}#access_token=abc&expires_in=3600&token_type=bearer`).kind,
+    'session',
+    'Un retorno de OAuth debe reconocerse como sesión'
+  );
+  assert.strictEqual(
+    parseAuthRedirect(`${base}?code=123e4567`).kind,
+    'session',
+    'Un código PKCE debe reconocerse como sesión'
+  );
+  assert.strictEqual(parseAuthRedirect(base).kind, 'none', 'Una URL limpia no debe activar la recuperación');
+  assert.strictEqual(parseAuthRedirect('no-es-una-url').kind, 'none', 'Una URL inválida no debe romper la app');
+
+  // Enlace vencido o ya usado.
+  const expired = parseAuthRedirect(
+    `${base}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`
+  );
+  assert.strictEqual(expired.kind, 'recovery_error', 'Un enlace vencido debe detectarse');
+  assert.ok(
+    recoveryLinkErrorMessage(expired).includes('expiró'),
+    'El aviso de enlace vencido debe explicar qué pasó'
+  );
+
+  // Validación de la nueva contraseña.
+  const cases = [
+    ['', '', ['password', 'confirmation']],
+    ['12345', '12345', ['password']],
+    ['123456', '654321', ['confirmation']],
+    ['a'.repeat(73), 'a'.repeat(73), ['password']],
+  ];
+  cases.forEach(([password, confirmation, expectedKeys]) => {
+    const result = validateNewPassword(password, confirmation);
+    assert.strictEqual(result.isValid, false, `Debe rechazar la contraseña ${password.length} (${expectedKeys})`);
+    expectedKeys.forEach((key) => {
+      assert.ok(result.errors[key], `Debe indicar error en "${key}"`);
+    });
+  });
+
+  const validPassword = validateNewPassword('clave-segura-2026', 'clave-segura-2026');
+  assert.strictEqual(validPassword.isValid, true, 'Una contraseña válida y confirmada debe aceptarse');
+  assert.deepStrictEqual(validPassword.errors, {}, 'Sin errores cuando la contraseña es válida');
+
+  // Mensajes de error de Supabase traducidos.
+  assert.ok(
+    passwordUpdateErrorMessage({ message: 'Auth session missing!' }).includes('expiró'),
+    'La sesión temporal vencida debe explicarse como enlace expirado'
+  );
+  assert.ok(
+    passwordUpdateErrorMessage({ message: 'New password should be different from the old password.' })
+      .includes('diferente'),
+    'Reutilizar la misma contraseña debe explicarse'
+  );
+
+  console.log('✓ Prueba 9 superada: Enlaces de correo y nueva contraseña');
 }
 
 console.log('--- TODAS LAS PRUEBAS UNITARIAS PASARON EXITOSAMENTE ---');

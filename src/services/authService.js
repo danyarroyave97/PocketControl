@@ -80,6 +80,19 @@ export const authService = {
   },
 
   /**
+   * Define la nueva contraseña usando la sesión temporal que Supabase crea al
+   * abrir el enlace de recuperación del correo.
+   */
+  async updatePassword(password) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    return data;
+  },
+
+  /**
    * Solicitud de recuperación de contraseña.
    */
   async resetPassword(email) {

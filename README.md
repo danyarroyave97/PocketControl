@@ -27,7 +27,8 @@ Es ideal para presentar la app a reclutadores o clientes sin mostrar informació
 
 - Registro e inicio de sesión con correo y contraseña mediante Supabase Auth.
 - Inicio de sesión opcional con Google y GitHub (OAuth).
-- Recuperación de contraseña.
+- Recuperación de contraseña: enlace por correo y formulario en la app para
+  definir la nueva clave; un enlace vencido muestra un aviso claro.
 - Panel principal con saldo disponible, ingresos y gastos del periodo.
 - Alerta visual y textual cuando el balance es negativo.
 - Registro, consulta, edición y eliminación de movimientos.

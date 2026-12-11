@@ -7,14 +7,38 @@ import {
 } from './services/demoService.js';
 import AuthPage from './pages/AuthPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import ResetPasswordView from './components/ResetPasswordView.jsx';
+import { parseAuthRedirect, recoveryLinkErrorMessage } from './utils/authFlow.js';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [loadingSession, setLoadingSession] = useState(true);
   // Modo invitado: datos de ejemplo en el navegador, sin Supabase.
   const [isDemo, setIsDemo] = useState(() => isDemoModeActive());
+  // Enlace de recuperación: se lee antes de limpiar la URL y manda sobre la demo.
+  const [authRedirect] = useState(() => parseAuthRedirect(window.location.href));
+  const [needsNewPassword, setNeedsNewPassword] = useState(
+    authRedirect.kind === 'recovery' || authRedirect.kind === 'recovery_error'
+  );
+  const [recoveryNotice, setRecoveryNotice] = useState(() =>
+    recoveryLinkErrorMessage(authRedirect)
+  );
 
   useEffect(() => {
+    const cameFromRecovery = authRedirect.kind === 'recovery';
+    const isAuthHash = (hash) =>
+      typeof hash === 'string' &&
+      (hash.includes('access_token') || hash.includes('error_code'));
+
+    // Limpia los tokens de la URL. Si venimos de un enlace de recuperación se
+    // conservan hasta guardar la clave, para no perder el formulario al recargar.
+    const stripAuthHash = (hash) => {
+      if (cameFromRecovery) return;
+      if (isAuthHash(hash)) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    };
+
     // 1. Obtener sesión activa al cargar
     authService.getSession()
       .then((session) => {
@@ -24,10 +48,7 @@ export default function App() {
           setDemoModeActive(false);
           setIsDemo(false);
         }
-        // Limpiar hash de tokens OAuth en la URL si existen
-        if (window.location.hash && window.location.hash.includes('access_token')) {
-          window.history.replaceState(null, '', window.location.pathname);
-        }
+        stripAuthHash(window.location.hash);
       })
       .catch((err) => {
         console.error('[App] Error al verificar sesión:', err?.message || err);
@@ -37,14 +58,19 @@ export default function App() {
       });
 
     // 2. Suscribirse a cambios en Supabase Auth
-    const { data: authListener } = authService.onAuthStateChange((_event, session) => {
+    const { data: authListener } = authService.onAuthStateChange((event, session) => {
+      // El enlace del correo abre una sesión temporal: hay que pedir la clave nueva.
+      if (event === 'PASSWORD_RECOVERY') {
+        setNeedsNewPassword(true);
+        setRecoveryNotice('');
+      }
       setUser(session?.user || null);
       if (session?.user) {
         setDemoModeActive(false);
         setIsDemo(false);
       }
-      if (session?.user && window.location.hash && window.location.hash.includes('access_token')) {
-        window.history.replaceState(null, '', window.location.pathname);
+      if (event !== 'PASSWORD_RECOVERY') {
+        stripAuthHash(window.location.hash);
       }
     });
 
@@ -74,6 +100,36 @@ export default function App() {
     setIsDemo(false);
   };
 
+  // Quita de la barra de direcciones los parámetros que devuelve Supabase.
+  const cleanAuthUrl = () => {
+    const { hash, search } = window.location;
+    const hashHasAuth =
+      hash &&
+      (hash.includes('access_token') ||
+        hash.includes('error_code') ||
+        hash.includes('type=recovery'));
+    const searchHasAuth = /[?&](code|error|error_code)=/.test(search);
+    if (hashHasAuth || searchHasAuth) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
+
+  const handlePasswordUpdated = () => {
+    cleanAuthUrl();
+    setRecoveryNotice('');
+    setNeedsNewPassword(false);
+  };
+
+  const handleCancelRecovery = async () => {
+    cleanAuthUrl();
+    setRecoveryNotice('');
+    setNeedsNewPassword(false);
+    // La sesión temporal del enlace no debe quedar abierta si el usuario cancela.
+    if (user) {
+      await handleSignOut();
+    }
+  };
+
   if (loadingSession) {
     return (
       <div
@@ -91,6 +147,20 @@ export default function App() {
           </div>
           <p className="text-sm font-semibold text-primary">Cargando tus finanzas seguras...</p>
         </div>
+      </div>
+    );
+  }
+
+  // El enlace del correo manda sobre todo: primero se define la nueva clave.
+  if (needsNewPassword) {
+    return (
+      <div className="min-h-screen bg-surface">
+        <ResetPasswordView
+          email={user?.email}
+          initialError={recoveryNotice}
+          onCompleted={handlePasswordUpdated}
+          onCancel={handleCancelRecovery}
+        />
       </div>
     );
   }

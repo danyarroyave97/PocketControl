@@ -269,3 +269,16 @@ marcar tareas completadas sin ejecutar las pruebas correspondientes.
 
 **Evidencia (2026-12-11):** `npm test` → 8/8 y `npm run build` correcto (CSS 44,27 kB, JS 635,22 kB — solo advertencia de chunk >500 kB). Prueba real en el navegador con el servidor de desarrollo: entrar como invitado mostró el aviso, el saludo «¡Hola, Invitado!» y los saldos esperados (disponible $ 3.386.000, ingresos $ 3.550.000, gastos $ 1.748.000) con 13 movimientos guardados en `localStorage`; **cero peticiones a Supabase** (solo se cargaron los módulos locales). El CRUD local creó un gasto de $ 25.000 que sobrevivió a un recargo (14 movimientos y saldo $ 3.361.000), «Reiniciar datos» volvió a los 13 originales y «Salir de la demo» regresó al acceso conservando los ejemplos para la próxima vez. Al reingresar, la demo continuó con los mismos datos. Sin errores de consola.
 
+## Fase 24 --- Recuperación de contraseña completa
+
+-   [x] **P0** Detectar en `App.jsx` el retorno de Supabase Auth (`type=recovery` y `error_code=otp_expired`) antes de limpiar la URL, con prioridad sobre el panel y el modo invitado.
+-   [x] **P0** Añadir `authService.updatePassword()` sobre `supabase.auth.updateUser({ password })`, usando la sesión temporal que crea el enlace del correo.
+-   [x] **P0** Crear `src/components/ResetPasswordView.jsx`: nueva contraseña y confirmación, mostrar/ocultar, errores por campo, estados de carga y éxito, y salida segura que cierra la sesión temporal.
+-   [x] **P0** Extraer la lógica a `src/utils/authFlow.js` (detección del enlace, validación y traducción de errores) como funciones puras.
+-   [x] **P1** Añadir la Prueba 9 (`test/financialCalculations.test.js`): enlaces de recuperación, sesión OAuth/PKCE, enlace vencido, reglas de contraseña y mensajes de error.
+-   [x] **P1** Documentar en `README.md` y `REQUISITOS.md` (Módulo 1 y criterios de aceptación).
+-   [ ] **P0** Probar con el correo real en producción para cerrar también la Redirect URL de la Fase 21.
+
+**Evidencia (2026-12-11):** `npm test` → 9/9 y `npm run build` correcto (8,28 s; CSS 44,36 kB, JS 644,06 kB — solo advertencia de chunk >500 kB). Prueba en el navegador con un enlace de recuperación simulado (`#...&type=recovery`): apareció «Nueva contraseña» con los dos campos, la validación marcó «Escribe tu nueva contraseña», «Repite la contraseña» y «Las contraseñas no coinciden»; el botón mostrar/ocultar cambió los dos campos a texto y su etiqueta accesible; al enviar con la sesión falsa se mostró «Tu enlace de recuperación expiró o ya se usó…» y el formulario quedó reutilizable; «Cancelar y volver al acceso» limpió el hash y regresó a la pantalla de acceso. Con la URL de enlace vencido (`error_code=otp_expired`) el aviso apareció de inmediato. Sin errores de consola propios (el único 403 lo provocó el token de prueba, a propósito).
+
+
