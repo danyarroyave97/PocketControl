@@ -25,6 +25,11 @@ import {
   validateNewPassword,
   passwordUpdateErrorMessage,
 } from '../src/utils/authFlow.js';
+import {
+  validateDisplayName,
+  resolveAvatar,
+  MAX_NAME_LENGTH,
+} from '../src/utils/profile.js';
 
 console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
 
@@ -408,6 +413,66 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   );
 
   console.log('✓ Prueba 9 superada: Enlaces de correo y nueva contraseña');
+}
+
+// 10. Perfil: nombre visible y prioridad del avatar
+{
+  // Limpieza y validación del nombre
+  const cleaned = validateDisplayName('   Ana    María   ');
+  assert.strictEqual(cleaned.isValid, true, 'Un nombre normal debe aceptarse');
+  assert.strictEqual(cleaned.value, 'Ana María', 'Los espacios repetidos deben normalizarse');
+
+  const emptyName = validateDisplayName('   ');
+  assert.strictEqual(emptyName.isValid, false, 'Un nombre vacío debe rechazarse');
+  assert.ok(emptyName.error.length > 0, 'Debe explicar por qué el nombre no sirve');
+
+  const longName = validateDisplayName('a'.repeat(MAX_NAME_LENGTH + 1));
+  assert.strictEqual(longName.isValid, false, 'Un nombre demasiado largo debe rechazarse');
+  assert.strictEqual(
+    validateDisplayName('a'.repeat(MAX_NAME_LENGTH)).isValid,
+    true,
+    'El límite exacto debe aceptarse'
+  );
+
+  // Prioridad: ícono elegido > foto de la cuenta > iniciales
+  assert.deepStrictEqual(
+    resolveAvatar({
+      chosenIcon: 'savings',
+      avatarUrl: 'https://lh3.googleusercontent.com/foto.jpg',
+      displayName: 'Daniel',
+    }),
+    { type: 'icon', value: 'savings' },
+    'El ícono elegido debe mandar sobre la foto'
+  );
+
+  assert.deepStrictEqual(
+    resolveAvatar({
+      avatarUrl: 'https://lh3.googleusercontent.com/foto.jpg',
+      displayName: 'Daniel',
+    }),
+    { type: 'photo', value: 'https://lh3.googleusercontent.com/foto.jpg' },
+    'Sin ícono elegido debe mostrarse la foto de la cuenta'
+  );
+
+  assert.deepStrictEqual(
+    resolveAvatar({ avatarUrl: 'javascript:alert(1)' }),
+    { type: 'initials', value: 'PC' },
+    'Una URL no http(s) no debe mostrarse como foto'
+  );
+
+  assert.deepStrictEqual(
+    resolveAvatar({ displayName: 'Daniel Arroyave' }),
+    { type: 'initials', value: 'DA' },
+    'Sin foto ni ícono deben verse las iniciales del nombre'
+  );
+
+  assert.deepStrictEqual(
+    resolveAvatar({ email: 'ana@correo.com' }),
+    { type: 'initials', value: 'AN' },
+    'Sin nombre deben usarse las iniciales del correo'
+  );
+
+  console.log('✓ Prueba 10 superada: Nombre visible y prioridad del avatar');
 }
 
 console.log('--- TODAS LAS PRUEBAS UNITARIAS PASARON EXITOSAMENTE ---');

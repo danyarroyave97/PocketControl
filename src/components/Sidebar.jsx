@@ -1,9 +1,14 @@
 import React, { useEffect } from 'react';
+import UserAvatar from './UserAvatar.jsx';
+import { resolveDisplayName } from '../utils/profile.js';
 
 export default function Sidebar({
   activeView,
   onNavigate,
+  onOpenSettings,
   user,
+  profileName = '',
+  avatarIcon = '',
   onSignOut,
   isOpenMobile,
   onCloseMobile,
@@ -42,23 +47,7 @@ export default function Sidebar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpenMobile, onCloseMobile]);
 
-  const userName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'Mi Cuenta';
-
-  const userAvatar = user?.user_metadata?.avatar_url;
-
-  const getInitials = () => {
-    if (userName && userName !== 'Mi Cuenta') {
-      return userName.substring(0, 2).toUpperCase();
-    }
-    if (user?.email) {
-      return user.email.substring(0, 2).toUpperCase();
-    }
-    return 'PC';
-  };
+  const userName = profileName || resolveDisplayName(user);
 
   return (
     <>
@@ -138,18 +127,17 @@ export default function Sidebar({
 
         {/* Usuario y Cerrar Sesión en la Parte Inferior */}
         <div className="p-4 sm:p-5 border-t border-surface-container-low flex flex-col gap-3 bg-surface-container-low/50">
-          <div className="flex items-center gap-3">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt={userName}
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border-2 border-primary/30"
-              />
-            ) : (
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center border-2 border-primary/20 text-primary font-bold text-sm sm:text-base shrink-0">
-                {getInitials()}
-              </div>
-            )}
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenSettings?.();
+            }}
+            className="flex items-center gap-3 w-full text-left rounded-xl p-1 -m-1 hover:bg-surface-container transition-colors"
+            aria-label="Abrir configuración y perfil"
+            title="Configuración y perfil"
+          >
+            <UserAvatar user={user} name={userName} chosenIcon={avatarIcon} size="md" />
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-bold text-on-surface truncate">
                 {userName}
@@ -158,7 +146,10 @@ export default function Sidebar({
                 {user?.email || 'usuario@correo.com'}
               </span>
             </div>
-          </div>
+            <span className="material-symbols-outlined text-[18px] text-on-surface-variant ml-auto shrink-0">
+              settings
+            </span>
+          </button>
           <button
             onClick={() => {
               onCloseMobile();

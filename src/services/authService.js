@@ -93,6 +93,19 @@ export const authService = {
   },
 
   /**
+   * Actualiza los datos del perfil guardados en los metadatos del usuario
+   * (nombre visible y avatar elegido). No toca el correo ni la contraseña.
+   */
+  async updateProfile(data) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    const { data: result, error } = await supabase.auth.updateUser({ data });
+    if (error) throw error;
+    return result;
+  },
+
+  /**
    * Solicitud de recuperación de contraseña.
    */
   async resetPassword(email) {

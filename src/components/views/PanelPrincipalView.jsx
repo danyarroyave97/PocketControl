@@ -1,9 +1,11 @@
 import React, { useRef } from 'react';
 import { formatCOP, formatDate, getShortMonthLabel } from '../../utils/formatters.js';
 import { useFitText } from '../../hooks/useFitText.js';
+import { resolveDisplayName } from '../../utils/profile.js';
 
 export default function PanelPrincipalView({
   user,
+  profileName = '',
   transactions,
   totalIncome,
   totalExpense,
@@ -79,7 +81,7 @@ export default function PanelPrincipalView({
               ref={greetingRef}
               className="font-headline-lg text-2xl sm:text-3xl md:text-4xl font-extrabold text-on-surface tracking-tight truncate"
             >
-              ¡Hola, {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'amigo'}!
+              ¡Hola, {profileName || resolveDisplayName(user)}!
             </h1>
             <p className="text-sm sm:text-lg text-on-surface-variant mt-0.5 sm:mt-1 font-medium">
               Aquí está tu resumen de hoy en pesos colombianos.

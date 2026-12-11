@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { transactionService } from '../services/transactionService.js';
+import { authService } from '../services/authService.js';
+import { resolveDisplayName } from '../utils/profile.js';
 import {
   calculateTotalIncome,
   calculateTotalExpense,
@@ -21,10 +23,16 @@ import PanelPrincipalView from '../components/views/PanelPrincipalView.jsx';
 import MovimientosView from '../components/views/MovimientosView.jsx';
 import NuevoRegistroView from '../components/views/NuevoRegistroView.jsx';
 import BalanceYReportesView from '../components/views/BalanceYReportesView.jsx';
+import ConfiguracionView from '../components/views/ConfiguracionView.jsx';
 
 export default function DashboardPage({ user, onSignOut, isDemo = false, onExitDemo }) {
   const [activeView, setActiveView] = useState('panel-principal');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Perfil visible: se puede editar desde Configuración sin recargar la página.
+  const [profileName, setProfileName] = useState(() => resolveDisplayName(user));
+  const [avatarIcon, setAvatarIcon] = useState(
+    () => user?.user_metadata?.avatar_icon || ''
+  );
   // En la demo los movimientos viven en el navegador; nunca en Supabase.
   const [transactions, setTransactions] = useState(() =>
     isDemo ? loadDemoTransactions() : []
@@ -190,6 +198,32 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Abre Configuración desde el avatar del encabezado o del menú lateral.
+  const handleOpenSettings = () => {
+    setEditingTx(null);
+    setMovimientosFilter(null);
+    setActiveView('configuracion');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Guarda nombre y avatar en los metadatos de Supabase o solo en la demo.
+  const handleSaveProfile = async ({ fullName, avatarIcon: nextIcon }) => {
+    if (isDemo) {
+      setProfileName(fullName);
+      setAvatarIcon(nextIcon || '');
+      showToast('Perfil de la demo actualizado');
+      return;
+    }
+
+    await authService.updateProfile({
+      full_name: fullName,
+      avatar_icon: nextIcon || null,
+    });
+    setProfileName(fullName);
+    setAvatarIcon(nextIcon || '');
+    showToast('Datos del perfil actualizados');
+  };
+
   return (
     <div className="app-viewport bg-surface flex flex-col">
       {/* Toast de notificación */}
@@ -226,6 +260,9 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         user={user}
+        profileName={profileName}
+        avatarIcon={avatarIcon}
+        onOpenSettings={handleOpenSettings}
         onSignOut={isDemo ? onExitDemo : onSignOut}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -235,7 +272,10 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
       <Header
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         onOpenNewRecord={handleOpenNewRecord}
+        onOpenSettings={handleOpenSettings}
         user={user}
+        profileName={profileName}
+        avatarIcon={avatarIcon}
       />
 
       {/* Contenido Principal según la vista activa */}
@@ -307,6 +347,7 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
             {activeView === 'panel-principal' && (
               <PanelPrincipalView
                 user={user}
+                profileName={profileName}
                 transactions={transactions}
                 totalIncome={totalIncome}
                 totalExpense={totalExpense}
@@ -351,6 +392,17 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
                 balance={balance}
                 categoryExpenses={categoryExpenses}
                 onOpenCategory={handleOpenCategoryMovements}
+              />
+            )}
+
+            {activeView === 'configuracion' && (
+              <ConfiguracionView
+                user={user}
+                isDemo={isDemo}
+                profileName={profileName}
+                avatarIcon={avatarIcon}
+                onSaveProfile={handleSaveProfile}
+                onSignOut={isDemo ? onExitDemo : onSignOut}
               />
             )}
           </>
