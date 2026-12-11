@@ -1,7 +1,15 @@
 import React from 'react';
 import { getShortMonthLabel } from '../utils/formatters.js';
+import UserAvatar from './UserAvatar.jsx';
 
-export default function Header({ onOpenMobileMenu, onOpenNewRecord, user }) {
+export default function Header({
+  onOpenMobileMenu,
+  onOpenNewRecord,
+  onOpenSettings,
+  user,
+  profileName = '',
+  avatarIcon = '',
+}) {
   const now = new Date();
   const currentMonthName = new Intl.DateTimeFormat('es-CO', {
     month: 'long',
@@ -69,12 +77,21 @@ export default function Header({ onOpenMobileMenu, onOpenNewRecord, user }) {
           <span className="sm:hidden">Anotar</span>
         </button>
 
-        <div
-          title={user?.email || 'Mi Cuenta'}
-          className="w-8 h-8 min-[400px]:w-9 min-[400px]:h-9 sm:w-10 sm:h-10 rounded-full bg-surface-container flex items-center justify-center font-bold text-xs sm:text-sm text-primary border border-surface-container-high shrink-0"
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="rounded-full p-0.5 hover:bg-surface-container transition-colors shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          title="Configuración y perfil"
+          aria-label="Abrir configuración y perfil"
         >
-          {user?.email ? user.email.substring(0, 2).toUpperCase() : 'PC'}
-        </div>
+          <UserAvatar
+            user={user}
+            name={profileName}
+            chosenIcon={avatarIcon}
+            size="sm"
+            className="sm:w-10 sm:h-10 sm:text-sm"
+          />
+        </button>
       </div>
     </header>
   );

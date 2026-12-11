@@ -41,6 +41,8 @@ Es ideal para presentar la app a reclutadores o clientes sin mostrar informació
 - Aislamiento de datos por usuario mediante Row Level Security (RLS).
 - Diseño responsive para móvil, tablet y escritorio.
 - Modo invitado de demostración con datos de ejemplo guardados solo en el navegador.
+- Configuración y perfil con nombre editable, avatar (foto de la cuenta o ícono),
+  información de moneda y formato, cambio de contraseña y cierre de sesión.
 
 ## Tecnologías
 

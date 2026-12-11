@@ -49,6 +49,12 @@ usuario autenticado es propietario de sus datos.
 -   Modo invitado de demostración: entrar sin cuenta y recorrer la app con
     movimientos de ejemplo guardados solo en el navegador, sin consultar
     ni escribir en Supabase, con aviso visible y salida explícita.
+-   Configuración y perfil desde el avatar del encabezado o del menú
+    lateral: nombre visible editable, correo de solo lectura, avatar con
+    prioridad a la foto de la cuenta y opción de elegir un ícono (con
+    reversión a la foto), información de moneda y formato, cambio de
+    contraseña y cierre de sesión. En el modo invitado los cambios son
+    locales y se avisa que no se guardan en Supabase.
 
 ### Módulo 2 --- Registro y gestión de movimientos
 
@@ -155,6 +161,17 @@ imponer las restricciones críticas.
     aviso comprensible y no deja abierta la sesión temporal.
 -   Un usuario no puede consultar movimientos de otra cuenta, incluso
     manipulando solicitudes desde el navegador.
+-   El avatar del encabezado abre la pantalla de configuración; el nombre
+    visible guardado se refleja en el encabezado, el saludo del panel y el
+    menú lateral.
+-   El avatar respeta esta prioridad: ícono elegido por el usuario, foto
+    de la cuenta (Google o GitHub) e iniciales. Si hay foto y el usuario
+    elige un ícono, puede volver a su foto cuando quiera.
+-   El correo de la cuenta es de solo lectura en la configuración y la
+    contraseña puede cambiarse con la sesión activa.
+-   En el modo invitado, los ajustes de perfil son locales, se avisa que
+    no se guardan en Supabase y el cambio de contraseña no está
+    disponible.
 
 ### Movimientos
 
@@ -224,8 +241,8 @@ pruebas.
 
 Autenticación, panel, CRUD de movimientos, categorías de gasto, filtros,
 cálculo de balance, alerta de saldo negativo, persistencia Supabase,
-RLS, gráficos básicos, modo invitado de demostración y despliegue en
-GitHub Pages.
+RLS, gráficos básicos, configuración y perfil, modo invitado de
+demostración y despliegue en GitHub Pages.
 
 ### Mejoras posteriores (fuera del MVP)
 
