@@ -10,6 +10,19 @@ PocketControl es una aplicación transaccional privada. Cada usuario se autentic
 
 El proyecto está pensado para uso personal y como base de un MVP de finanzas personales. No incluye conexión bancaria, pagos, transferencias, presupuestos ni múltiples cuentas.
 
+## Modo invitado (demo)
+
+Desde la pantalla de acceso, el botón **«Entrar como invitado (demo)»** abre la app con movimientos de ejemplo, sin crear cuenta y sin consultar Supabase.
+
+- Todo ocurre en el navegador: la demo no envía nada al servidor ni se mezcla con datos reales.
+- El CRUD funciona igual que en la app real, pero sobre datos de ejemplo en memoria.
+- Los movimientos se guardan en `localStorage` de ese equipo y navegador (clave `pocketcontrol:demo-transactions:v1`), así la demo continúa al recargar.
+- La pestaña permanece en modo invitado mientras esté abierta (`sessionStorage`, clave `pocketcontrol:demo-mode:v1`); al cerrarla se sale de la demo.
+- El aviso superior permite **Reiniciar datos** (volver a los ejemplos originales) y **Salir de la demo**.
+- Si existe una sesión real de Supabase, el modo invitado se desactiva automáticamente.
+
+Es ideal para presentar la app a reclutadores o clientes sin mostrar información financiera personal.
+
 ## Funcionalidades
 
 - Registro e inicio de sesión con correo y contraseña mediante Supabase Auth.
@@ -26,6 +39,7 @@ El proyecto está pensado para uso personal y como base de un MVP de finanzas pe
 - Persistencia en PostgreSQL con Supabase.
 - Aislamiento de datos por usuario mediante Row Level Security (RLS).
 - Diseño responsive para móvil, tablet y escritorio.
+- Modo invitado de demostración con datos de ejemplo guardados solo en el navegador.
 
 ## Tecnologías
 
@@ -80,7 +94,7 @@ PocketControl/
 
 ## Requisitos previos
 
-- Node.js 20 LTS o superior (ver `.nvmrc`).
+- Node.js 20 LTS o superior (ver `.nvmrc`, que fija la versión usada por CI; el proyecto se ejecuta igual en Node 22 y 26 porque `package.json` declara `engines.node: ">=20"`).
 - npm.
 - Un proyecto de Supabase.
 - Git.

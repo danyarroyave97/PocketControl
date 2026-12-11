@@ -12,13 +12,15 @@ export default function MovimientosView({
   onOpenNew,
   onEdit,
   onDelete,
+  initialFilters = null,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
-  // El periodo inicial es el mes actual (REQUISITOS.md §9).
-  const [pillFilter, setPillFilter] = useState('current-month'); // 'all' | 'expense' | 'income' | 'current-month'
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  // El periodo inicial es el mes actual (REQUISITOS.md §9), salvo que otra vista
+  // pida abrir Movimientos con un filtro ya aplicado (p. ej. categoría + mes).
+  const [pillFilter, setPillFilter] = useState(initialFilters?.pillFilter || 'current-month'); // 'all' | 'expense' | 'income' | 'current-month'
+  const [categoryFilter, setCategoryFilter] = useState(initialFilters?.categoryFilter || 'all');
+  const [startDate, setStartDate] = useState(initialFilters?.startDate || '');
+  const [endDate, setEndDate] = useState(initialFilters?.endDate || '');
 
   const currentMonthRange = useMemo(() => getCurrentMonthRange(), []);
 

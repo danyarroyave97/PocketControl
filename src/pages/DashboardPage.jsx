@@ -8,6 +8,12 @@ import {
   filterTransactions,
 } from '../utils/financialCalculations.js';
 import { getCurrentMonthRange } from '../utils/formatters.js';
+import {
+  loadDemoTransactions,
+  saveDemoTransactions,
+  resetDemoTransactions,
+  nextDemoId,
+} from '../services/demoService.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Header from '../components/Header.jsx';
 import BottomNav from '../components/BottomNav.jsx';
@@ -16,15 +22,20 @@ import MovimientosView from '../components/views/MovimientosView.jsx';
 import NuevoRegistroView from '../components/views/NuevoRegistroView.jsx';
 import BalanceYReportesView from '../components/views/BalanceYReportesView.jsx';
 
-export default function DashboardPage({ user, onSignOut }) {
+export default function DashboardPage({ user, onSignOut, isDemo = false, onExitDemo }) {
   const [activeView, setActiveView] = useState('panel-principal');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [transactions, setTransactions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // En la demo los movimientos viven en el navegador; nunca en Supabase.
+  const [transactions, setTransactions] = useState(() =>
+    isDemo ? loadDemoTransactions() : []
+  );
+  const [isLoading, setIsLoading] = useState(!isDemo);
   const [loadError, setLoadError] = useState('');
   const [editingTx, setEditingTx] = useState(null);
   const [toast, setToast] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Filtro heredado cuando se abre Movimientos desde una tarjeta de categoría.
+  const [movimientosFilter, setMovimientosFilter] = useState(null);
   const toastTimerRef = useRef(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -39,6 +50,12 @@ export default function DashboardPage({ user, onSignOut }) {
 
   // Cargar transacciones
   const fetchTransactions = useCallback(async () => {
+    if (isDemo) {
+      // La demo no consulta Supabase: sus datos ya están en el navegador.
+      setIsLoading(false);
+      setLoadError('');
+      return;
+    }
     setIsLoading(true);
     setLoadError('');
     try {
@@ -51,7 +68,7 @@ export default function DashboardPage({ user, onSignOut }) {
     } finally {
       setIsLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, isDemo]);
 
   useEffect(() => {
     fetchTransactions();
@@ -80,6 +97,31 @@ export default function DashboardPage({ user, onSignOut }) {
   const handleSaveTransaction = async (formData) => {
     setIsSubmitting(true);
     try {
+      if (isDemo) {
+        // Alta y edición solo en memoria + almacenamiento local del navegador.
+        const amount = Number(formData.amount) || 0;
+        const isEditing = Boolean(editingTx && editingTx.id);
+        const next = isEditing
+          ? transactions.map((tx) =>
+              tx.id === editingTx.id ? { ...tx, ...formData, amount } : tx
+            )
+          : [{ id: nextDemoId(), ...formData, amount }, ...transactions];
+        const sorted = [...next].sort((a, b) =>
+          b.transaction_date.localeCompare(a.transaction_date)
+        );
+        setTransactions(sorted);
+        saveDemoTransactions(sorted);
+        if (isEditing) {
+          showToast('Movimiento actualizado en la demo');
+          setEditingTx(null);
+          setActiveView('movimientos');
+        } else {
+          showToast('Movimiento agregado a la demo');
+          setActiveView('panel-principal');
+        }
+        return;
+      }
+
       if (editingTx && editingTx.id) {
         await transactionService.updateTransaction(editingTx.id, formData);
         showToast('Movimiento actualizado con éxito');
@@ -107,6 +149,13 @@ export default function DashboardPage({ user, onSignOut }) {
 
   const handleDeleteTransaction = async (id) => {
     try {
+      if (isDemo) {
+        const next = transactions.filter((tx) => tx.id !== id);
+        setTransactions(next);
+        saveDemoTransactions(next);
+        showToast('Movimiento eliminado de la demo');
+        return;
+      }
       await transactionService.deleteTransaction(id);
       showToast('Movimiento eliminado');
       await fetchTransactions();
@@ -115,9 +164,29 @@ export default function DashboardPage({ user, onSignOut }) {
     }
   };
 
+  // Restaura los movimientos de ejemplo originales antes de una presentación.
+  const handleResetDemo = () => {
+    setTransactions(resetDemoTransactions());
+    setEditingTx(null);
+    showToast('Datos de ejemplo restaurados');
+  };
+
   const handleOpenNewRecord = () => {
     setEditingTx(null);
     setActiveView('nuevo-registro');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Abre Movimientos con «Solo Gastos», la categoría tocada y el mes en curso,
+  // para que la lista coincida con el monto que muestra el resumen.
+  const handleOpenCategoryMovements = (categoryId) => {
+    setMovimientosFilter({
+      pillFilter: 'expense',
+      categoryFilter: categoryId,
+      startDate: currentMonthRange.startDate,
+      endDate: currentMonthRange.endDate,
+    });
+    setActiveView('movimientos');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -152,11 +221,12 @@ export default function DashboardPage({ user, onSignOut }) {
           if (viewId !== 'nuevo-registro') {
             setEditingTx(null);
           }
+          setMovimientosFilter(null);
           setActiveView(viewId);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         user={user}
-        onSignOut={onSignOut}
+        onSignOut={isDemo ? onExitDemo : onSignOut}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
@@ -170,6 +240,38 @@ export default function DashboardPage({ user, onSignOut }) {
 
       {/* Contenido Principal según la vista activa */}
       <main className="app-main lg:pl-72 pt-20 sm:pt-24 pb-6 sm:pb-20 lg:pb-12 px-2.5 sm:px-6 lg:px-8">
+        {isDemo && (
+          <section
+            aria-label="Modo invitado"
+            className="max-w-6xl mx-auto mb-4 sm:mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
+          >
+            <p className="text-xs sm:text-sm font-semibold flex items-start gap-2">
+              <span className="material-symbols-outlined text-[20px] shrink-0 text-amber-700">visibility</span>
+              <span>
+                Modo invitado: estás viendo datos de ejemplo. Nada se guarda en Supabase;
+                solo en este navegador.
+              </span>
+            </p>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+                <span>Reiniciar datos</span>
+              </button>
+              <button
+                type="button"
+                onClick={onExitDemo}
+                className="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span>Salir de la demo</span>
+              </button>
+            </div>
+          </section>
+        )}
         {isLoading ? (
           <div
             role="status"
@@ -211,6 +313,7 @@ export default function DashboardPage({ user, onSignOut }) {
                 balance={allTimeBalance}
                 monthBalance={balance}
                 onNavigate={(v) => {
+                  setMovimientosFilter(null);
                   setActiveView(v);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -220,6 +323,7 @@ export default function DashboardPage({ user, onSignOut }) {
             {activeView === 'movimientos' && (
               <MovimientosView
                 transactions={transactions}
+                initialFilters={movimientosFilter}
                 onOpenNew={handleOpenNewRecord}
                 onEdit={handleStartEdit}
                 onDelete={handleDeleteTransaction}
@@ -246,6 +350,7 @@ export default function DashboardPage({ user, onSignOut }) {
                 totalExpense={totalExpense}
                 balance={balance}
                 categoryExpenses={categoryExpenses}
+                onOpenCategory={handleOpenCategoryMovements}
               />
             )}
           </>
@@ -259,6 +364,7 @@ export default function DashboardPage({ user, onSignOut }) {
           if (viewId !== 'nuevo-registro') {
             setEditingTx(null);
           }
+          setMovimientosFilter(null);
           setActiveView(viewId);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}

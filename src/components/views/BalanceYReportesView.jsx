@@ -7,6 +7,7 @@ export default function BalanceYReportesView({
   totalExpense,
   balance,
   categoryExpenses,
+  onOpenCategory,
 }) {
   const isNegative = balance < 0;
   const savingsPercentage = totalIncome > 0 ? Math.max(0, Math.round((balance / totalIncome) * 100)) : 0;
@@ -232,7 +233,12 @@ export default function BalanceYReportesView({
         <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-7 border border-surface-container-high shadow-sm">
           <div className="space-y-3 sm:space-y-4">
             {categories.map((cat) => (
-              <div key={cat.id} className="p-2.5 sm:p-3 rounded-2xl hover:bg-surface-container-low/60 transition-colors">
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onOpenCategory(cat.id)}
+                className="block w-full text-left p-2.5 sm:p-3 rounded-2xl cursor-pointer hover:bg-surface-container-low/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 transition-colors"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-surface-container flex items-center justify-center font-bold shrink-0">
@@ -260,7 +266,8 @@ export default function BalanceYReportesView({
                     style={{ width: `${cat.percentage}%` }}
                   />
                 </div>
-              </div>
+                <span className="sr-only">Ver los movimientos de esta categoría</span>
+              </button>
             ))}
           </div>
 
