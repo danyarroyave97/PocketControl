@@ -38,7 +38,9 @@ usuario autenticado es propietario de sus datos.
 
 -   Registro e inicio de sesión mediante Supabase Auth.
 -   Cierre de sesión.
--   Recuperación de contraseña, si se habilita en Supabase.
+-   Recuperación de contraseña completa: solicitud del enlace por correo y
+    formulario dentro de la app para definir la nueva contraseña al abrir el
+    enlace. Un enlace vencido o ya usado muestra un aviso y permite pedir otro.
 -   Protección de rutas privadas.
 -   Panel con saldo, ingresos y gastos acumulados según el periodo
     predeterminado.
@@ -148,6 +150,9 @@ imponer las restricciones críticas.
 -   Las vistas privadas no muestran datos antes de validar la sesión.
 -   Al cerrar sesión se limpia el estado privado y se vuelve a la
     pantalla de acceso.
+-   Quien abre el enlace de recuperación del correo define una nueva
+    contraseña dentro de la app. Un enlace vencido o ya usado muestra un
+    aviso comprensible y no deja abierta la sesión temporal.
 -   Un usuario no puede consultar movimientos de otra cuenta, incluso
     manipulando solicitudes desde el navegador.
 
