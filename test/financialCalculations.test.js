@@ -14,6 +14,11 @@ import {
   ALLOWED_EXPENSE_CATEGORIES,
 } from '../src/utils/financialCalculations.js';
 import { getCurrentMonthRange, formatCOP, getShortMonthLabel } from '../src/utils/formatters.js';
+import {
+  createDemoTransactions,
+  loadDemoTransactions,
+  resetDemoTransactions,
+} from '../src/services/demoService.js';
 
 console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
 
@@ -258,6 +263,77 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   assert.ok(!label.includes('.'), 'No debe incluir el punto de la abreviatura');
 
   console.log('✓ Prueba 7 superada: Etiqueta corta del mes (Nov 26)');
+}
+
+// 8. Modo invitado: datos de ejemplo válidos y persistencia local aislada
+{
+  const reference = new Date(2026, 11, 11); // 11 de diciembre de 2026
+  const demo = createDemoTransactions(reference);
+
+  assert.ok(demo.length >= 10, 'La demo debe traer suficientes movimientos de ejemplo');
+  assert.strictEqual(new Set(demo.map((t) => t.id)).size, demo.length, 'Los IDs deben ser únicos');
+
+  demo.forEach((transaction) => {
+    const validation = validateTransaction(transaction);
+    assert.strictEqual(
+      validation.isValid,
+      true,
+      `El movimiento de demo "${transaction.description}" debe ser válido`
+    );
+    assert.ok(
+      transaction.transaction_date <= '2026-12-11',
+      'Ningún movimiento de demo puede quedar en el futuro'
+    );
+  });
+
+  // Las cuatro categorías de gasto deben tener datos en el mes actual,
+  // porque son las tarjetas del resumen que abren Movimientos filtrado.
+  const currentMonth = filterTransactions(demo, {
+    startDate: '2026-12-01',
+    endDate: '2026-12-31',
+  });
+  const byCategory = calculateExpenseByCategory(currentMonth);
+  ALLOWED_EXPENSE_CATEGORIES.forEach((category) => {
+    assert.ok(byCategory[category] > 0, `La demo debe tener gastos en "${category}" este mes`);
+  });
+  assert.ok(calculateTotalIncome(currentMonth) > 0, 'La demo debe tener ingresos este mes');
+  assert.ok(
+    calculateBalance(demo) !== calculateBalance(currentMonth),
+    'El saldo acumulado debe diferenciarse del saldo del mes'
+  );
+
+  // Orden: del más reciente al más antiguo (como el listado real).
+  const dates = demo.map((t) => t.transaction_date);
+  assert.deepStrictEqual(dates, [...dates].sort().reverse(), 'La demo debe venir ordenada por fecha');
+
+  // Persistencia: almacenamiento simulado por equipo/navegador.
+  const store = new Map();
+  const fakeStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+
+  const first = loadDemoTransactions({ storage: fakeStorage, referenceDate: reference });
+  assert.strictEqual(first.length, demo.length, 'La primera carga debe sembrar los datos de ejemplo');
+  assert.ok(store.size > 0, 'La demo debe guardarse en el almacenamiento local');
+
+  const second = loadDemoTransactions({ storage: fakeStorage, referenceDate: reference });
+  assert.deepStrictEqual(
+    second.map((t) => t.id),
+    first.map((t) => t.id),
+    'Al recargar debe recuperar los mismos movimientos guardados'
+  );
+
+  // Un dato corrupto no debe romper la demo: se vuelve a sembrar.
+  fakeStorage.setItem('pocketcontrol:demo-transactions:v1', '{no-es-json');
+  const recovered = loadDemoTransactions({ storage: fakeStorage, referenceDate: reference });
+  assert.strictEqual(recovered.length, demo.length, 'Con datos corruptos debe resembrar la demo');
+
+  const restored = resetDemoTransactions({ storage: fakeStorage, referenceDate: reference });
+  assert.strictEqual(restored.length, demo.length, 'Reiniciar debe devolver los datos originales');
+
+  console.log('✓ Prueba 8 superada: Modo invitado con datos válidos y guardado local');
 }
 
 console.log('--- TODAS LAS PRUEBAS UNITARIAS PASARON EXITOSAMENTE ---');

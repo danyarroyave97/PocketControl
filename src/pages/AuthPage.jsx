@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { authService } from '../services/authService.js';
 import { isSupabaseConfigured } from '../lib/supabaseClient.js';
 
-export default function AuthPage({ onAuthSuccess }) {
+export default function AuthPage({ onAuthSuccess, onStartDemo }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'recovery'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -340,6 +340,32 @@ export default function AuthPage({ onAuthSuccess }) {
             </span>
           </button>
         </form>
+
+        {/* Modo invitado: recorrer la app con datos de ejemplo, sin cuenta */}
+        {mode !== 'recovery' && (
+          <div className="flex flex-col gap-2">
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-surface-container"></div>
+              <span className="flex-shrink mx-3 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+                o mira la demo
+              </span>
+              <div className="flex-grow border-t border-surface-container"></div>
+            </div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onStartDemo}
+              className="w-full h-12 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-[20px]">visibility</span>
+              <span>Entrar como invitado (demo)</span>
+            </button>
+            <p className="text-[11px] text-center text-on-surface-variant leading-relaxed">
+              No se crea una cuenta y no se escribe nada en Supabase. Los datos de
+              ejemplo se guardan solo en este navegador.
+            </p>
+          </div>
+        )}
 
         {mode === 'recovery' && (
           <div className="text-center text-xs text-on-surface-variant">

@@ -44,6 +44,9 @@ usuario autenticado es propietario de sus datos.
     predeterminado.
 -   Alerta visual cuando el balance calculado sea negativo.
 -   Gráficos resumidos y últimos movimientos.
+-   Modo invitado de demostración: entrar sin cuenta y recorrer la app con
+    movimientos de ejemplo guardados solo en el navegador, sin consultar
+    ni escribir en Supabase, con aviso visible y salida explícita.
 
 ### Módulo 2 --- Registro y gestión de movimientos
 
@@ -64,6 +67,9 @@ usuario autenticado es propietario de sus datos.
     que corresponda al periodo seleccionado.
 -   Actualizar indicadores después de cada operación exitosa.
 -   Mostrar estados vacíos y errores de consulta.
+-   Abrir el listado de Movimientos con «Solo Gastos», la categoría
+    tocada y el mes en curso al activar una tarjeta de categoría del
+    resumen mensual, sin añadir controles nuevos.
 
 ## 5. Reglas de negocio
 
@@ -171,6 +177,18 @@ imponer las restricciones críticas.
 -   Los campos tienen etiquetas y errores comprensibles.
 -   La información importante no depende exclusivamente del color.
 
+### Modo invitado (demo)
+
+-   El botón de la pantalla de acceso abre la app sin crear una cuenta.
+-   La demo no ejecuta consultas ni escrituras contra Supabase y no muestra
+    datos de ningún usuario real.
+-   Los movimientos de ejemplo se guardan solo en el navegador del equipo y
+    no se comparten entre dispositivos.
+-   El aviso de modo invitado es siempre visible y permite reiniciar los
+    datos o salir de la demo.
+-   Si existe una sesión autenticada, la demo nunca se muestra por encima de
+    los datos reales.
+
 ## 9. Supuestos configurables
 
 -   El periodo inicial del panel será el mes calendario actual para los
@@ -201,7 +219,8 @@ pruebas.
 
 Autenticación, panel, CRUD de movimientos, categorías de gasto, filtros,
 cálculo de balance, alerta de saldo negativo, persistencia Supabase,
-RLS, gráficos básicos y despliegue en GitHub Pages.
+RLS, gráficos básicos, modo invitado de demostración y despliegue en
+GitHub Pages.
 
 ### Mejoras posteriores (fuera del MVP)
 

@@ -239,9 +239,33 @@ marcar tareas completadas sin ejecutar las pruebas correspondientes.
 -   [x] **P0** Crear `.github/workflows/deploy.yml` con build, artifact y deploy a GitHub Pages, secretos de Supabase y `configure-pages` con `enablement: true`.
 -   [x] **P0** Actualizar `README.md`, `AGENTS.md`, `REQUISITOS.md` y la nota de `AuthPage.jsx` con la nueva plataforma y URLs.
 -   [x] **P0** Ejecutar `npm ci`, `npm test` (7/7) y `npm run build`; verificar `npm run preview` en `http://localhost:4173/PocketControl/` (HTML, JS y CSS con 200 y sin errores de consola).
--   [ ] **P0** Registrar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en **Settings → Secrets and variables → Actions**.
--   [ ] **P0** Registrar `https://danyarroyave97.github.io/PocketControl/` en **Authentication → URL Configuration** de Supabase (Site URL y Redirect URLs).
--   [ ] **P0** Eliminar `netlify.toml` y `public/_redirects` (pendiente de confirmación del usuario).
--   [ ] **P0** Hacer push a `main`, comprobar el workflow en **Actions** y que la URL publicada responda 200.
+-   [x] **P0** Registrar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en **Settings → Secrets and variables → Actions**. Verificado el 2026-12-11: el bundle publicado contiene la URL del proyecto y la clave `sb_publishable_…`, lo que prueba que el workflow las inyectó.
+-   [ ] **P0** Registrar `https://danyarroyave97.github.io/PocketControl/` en **Authentication → URL Configuration** de Supabase (Site URL y Redirect URLs). No se puede verificar desde el repositorio; requiere revisar el panel de Supabase o probar el enlace del correo de restablecimiento.
+-   [x] **P0** Eliminar `netlify.toml` y `public/_redirects` (confirmado: no existen en el árbol de trabajo ni en Git).
+-   [x] **P0** Hacer push a `main`, comprobar el workflow en **Actions** y que la URL publicada responda 200. Verificado el 2026-12-11: `bc166be` es la cabeza de `origin/main`, las dos ejecuciones de *Deploy to GitHub Pages* terminaron en `success` y `https://danyarroyave97.github.io/PocketControl/` responde 200 con el título `PocketControl - Mi Plata`.
 
-**Evidencia (2026-12-03):** `npm ci` (140 paquetes), `npm test` → 7/7, `npm run build` correcto (14,60 s; CSS 43,42 kB, JS 627,86 kB — solo advertencia de chunk >500 kB; assets con prefijo `/PocketControl/`). `npm run preview` sirvió `/PocketControl/` con HTML, JS y CSS en 200; la pantalla de autenticación se renderizó con estilos, fuentes y sin errores de consola. La base también se aplica a `vite preview` (`isPreview`) porque ese comando resuelve la configuración como `serve` y, de lo contrario, no podría servir los assets bajo `/PocketControl/`. Pendientes las acciones manuales de secretos, Supabase, borrado de archivos de Netlify y push.
+**Evidencia (2026-12-11):** secretos, borrado de archivos de Netlify y push quedaron confirmados (bundle publicado con URL de Supabase y clave `sb_publishable_…`; `bc166be` en `origin/main`; workflow en verde; sitio en 200). Sigue pendiente la confirmación manual de las Redirect URLs en Supabase.
+
+## Fase 22 --- Accesos directos desde el resumen por categoría
+
+-   [x] **P1** Convertir las cuatro tarjetas de categorías de gasto de `BalanceYReportesView` en botones que abren Movimientos con «Solo Gastos», la categoría tocada y el rango del mes en curso, de modo que la lista coincida con el monto que muestra la tarjeta.
+-   [x] **P1** Mantener intacta la interfaz: no se añaden botones, textos visibles ni cambios de estilo; se conserva la fila, el icono, el título, el monto, el porcentaje y la barra.
+-   [x] **P1** Limpiar el filtro heredado al navegar a Movimientos desde el menú lateral, la barra inferior o el panel, para no dejar filtros «pegados».
+-   [x] **P1** Accesibilidad: la tarjeta es un `<button>` nativo (Tab + Enter/Espacio), con foco visible y texto `sr-only` «Ver los movimientos de esta categoría».
+-   [x] **P1** Documentar la regla en `REQUISITOS.md` §4 (Módulo 3).
+-   [x] **P2** Alinear la política de Node: `package.json` declara `engines.node: ">=20"` y `README.md` explica que `.nvmrc` fija la versión de CI (20) mientras Node 22/26 también están soportados. El equipo del usuario tiene Node 26.13.1 instalado con winget a nivel de sistema, por lo que no se reinstaló nada.
+
+**Evidencia (2026-12-11):** `npm test` → 7/7 y `npm run build` correcto (9,40 s; CSS 43,93 kB, JS 628,49 kB — solo advertencia de chunk >500 kB). Prueba funcional en navegador con un arnés temporal (ya eliminado; el árbol de trabajo solo contiene los tres archivos de `src/`): al pulsar la tarjeta «4) Hormiga (Antojos y Salidas)» la vista cambió a Movimientos con la píldora «Solo Gastos» activa, la categoría `hormiga` seleccionada y el rango `2026-12-01`–`2026-12-31`; la lista mostró exactamente los 2 movimientos del mes («Mostrando 2 de 5 movimientos») y un total de $ 20.000, igual al monto de la tarjeta. Estilos medidos en el botón: fondo transparente, sin borde, `text-align: left`, ancho igual al contenedor y cursor `pointer`; sin errores de consola. La misma combinación de filtros se validó con una prueba de Node sobre `filterTransactions` (tarjeta 15.000 = filtro 15.000; sin el mes habría sumado 24.999, por eso se limita al periodo).
+
+## Fase 23 --- Modo invitado para demos
+
+-   [x] **P0** Crear `src/services/demoService.js`: movimientos de ejemplo (13, con las cuatro categorías de gasto, ingresos y el mes anterior), validación de datos guardados, IDs únicos y persistencia aislada en `localStorage` (datos) y `sessionStorage` (modo activo).
+-   [x] **P0** Añadir el botón «Entrar como invitado (demo)» en `AuthPage.jsx`, con nota de que no se crea cuenta ni se escribe en Supabase.
+-   [x] **P0** En `App.jsx`, estado `isDemo` restaurado desde la pestaña; una sesión real de Supabase desactiva la demo automáticamente; usuario `Invitado` y salida explícita.
+-   [x] **P0** En `DashboardPage.jsx`, cargar los ejemplos sin consultar Supabase y replicar el CRUD en memoria + almacenamiento local, con toasts que dicen «en la demo».
+-   [x] **P1** Aviso permanente de modo invitado con «Reiniciar datos» y «Salir de la demo»; «Cerrar sesión» del menú también sale de la demo.
+-   [x] **P1** Añadir la Prueba 8 (`test/financialCalculations.test.js`): datos válidos, sin fechas futuras, cuatro categorías con gasto, orden descendente, guardado y recuperación, datos corruptos y reinicio.
+-   [x] **P1** Documentar en `README.md` y `REQUISITOS.md` (Módulo 1, criterios de aceptación y §10).
+
+**Evidencia (2026-12-11):** `npm test` → 8/8 y `npm run build` correcto (CSS 44,27 kB, JS 635,22 kB — solo advertencia de chunk >500 kB). Prueba real en el navegador con el servidor de desarrollo: entrar como invitado mostró el aviso, el saludo «¡Hola, Invitado!» y los saldos esperados (disponible $ 3.386.000, ingresos $ 3.550.000, gastos $ 1.748.000) con 13 movimientos guardados en `localStorage`; **cero peticiones a Supabase** (solo se cargaron los módulos locales). El CRUD local creó un gasto de $ 25.000 que sobrevivió a un recargo (14 movimientos y saldo $ 3.361.000), «Reiniciar datos» volvió a los 13 originales y «Salir de la demo» regresó al acceso conservando los ejemplos para la próxima vez. Al reingresar, la demo continuó con los mismos datos. Sin errores de consola.
+
