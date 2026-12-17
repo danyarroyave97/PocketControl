@@ -52,10 +52,10 @@ usuario autenticado es propietario de sus datos.
 -   Configuración y perfil desde el avatar del encabezado o del menú
     lateral: nombre visible editable, correo de solo lectura, avatar con
     prioridad a la foto de la cuenta y opción de elegir un ícono (con
-    reversión a la foto), información de moneda y formato, vista inicial
-    preferida (`Mi Plata`, `Ver Movimientos` o `Resumen del Mes`), cambio de
-    contraseña, cierre de sesión y cierre de sesión en todos los
-    dispositivos. En el modo invitado los cambios son locales y se avisa
+    reversión a la foto), información de moneda y formato, pestaña
+    independiente de Interfaz con la vista inicial preferida (`Mi Plata`,
+    `Ver Movimientos` o `Resumen del Mes`), cambio de contraseña, cierre de
+    sesión y cierre de sesión en todos los dispositivos. En el modo invitado los cambios son locales y se avisa
     que no se guardan en Supabase.
 -   Datos y movimientos en configuración: reiniciar solo los movimientos
     del mes en curso o borrar todo el historial de todos los meses, ambas

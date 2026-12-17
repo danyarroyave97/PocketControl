@@ -28,6 +28,12 @@ const TABS = [
     icon: 'payments',
   },
   {
+    id: 'interfaz',
+    label: 'Interfaz',
+    shortLabel: 'Interfaz',
+    icon: 'palette',
+  },
+  {
     id: 'seguridad',
     label: 'Seguridad y Sesión',
     shortLabel: 'Seguridad',
@@ -63,6 +69,7 @@ function pluralMovements(count) {
  *
  * - Datos personales: nombre visible (metadatos de Supabase) y avatar.
  * - Moneda y formato: información del MVP (COP, es-CO, sin decimales).
+ * - Interfaz: vista inicial y preferencias de apariencia.
  * - Seguridad: cambio de contraseña y cierre de sesión.
  *
  * En el modo invitado todo es local: no hay cuenta que modificar.
@@ -647,8 +654,32 @@ export default function ConfiguracionView({
               Si más adelante quieres elegir otro formato, se define aquí.
             </p>
           </div>
+        </section>
+      )}
 
-          <div className="border-t border-surface-container pt-5 flex flex-col gap-4">
+      {/* Interfaz */}
+      {activeTab === 'interfaz' && (
+        <section
+          role="tabpanel"
+          id="config-panel-interfaz"
+          aria-labelledby="config-tab-interfaz"
+          className="bg-surface-container-lowest rounded-3xl border border-surface-container-high shadow-sm p-5 sm:p-7 flex flex-col gap-5"
+        >
+          <header className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[22px]">palette</span>
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-on-surface">
+                Interfaz
+              </h2>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                Personaliza cómo se ve y cómo se abre PocketControl.
+              </p>
+            </div>
+          </header>
+
+          <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-[22px]">home</span>
