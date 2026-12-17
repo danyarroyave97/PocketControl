@@ -115,6 +115,8 @@ export default function MovimientosView({
         return { emoji: '☕', label: 'Hormiga', bg: 'bg-amber-50 text-amber-800' };
       case 'factura':
         return { emoji: '💡', label: 'Factura', bg: 'bg-blue-50 text-blue-800' };
+      case 'ocio':
+        return { emoji: '🎟️', label: 'Ocio', bg: 'bg-teal-50 text-teal-800' };
       case 'nomina':
         return { emoji: '💼', label: 'Nómina', bg: 'bg-emerald-50 text-emerald-800' };
       case 'ocasional':
@@ -312,6 +314,7 @@ export default function MovimientosView({
               <option value="variable">🛒 Variable</option>
               <option value="hormiga">☕ Hormiga</option>
               <option value="factura">💡 Factura</option>
+              <option value="ocio">🎟️ Ocio</option>
             </optgroup>
             <optgroup label="Ingresos">
               <option value="nomina">💼 Nómina</option>

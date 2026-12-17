@@ -101,6 +101,7 @@ Contenido esperado (los IDs son estables y no deben reutilizarse):
 | 2    | `variable`    | Variable    | 2         | Gasto   |
 | 3    | `hormiga`     | Hormiga     | 2         | Gasto   |
 | 4    | `factura`     | Factura     | 2         | Gasto   |
+| 10   | `ocio`        | Ocio        | 2         | Gasto   |
 | 5    | `nomina`      | Nómina      | 1         | Ingreso |
 | 6    | `ocasional`   | Ocasional   | 1         | Ingreso |
 | 7    | `negocio`     | Negocio     | 1         | Ingreso |
@@ -158,7 +159,7 @@ cambia mediante migraciones.
 La regla de categorías no se hardcodea contra los IDs: el trigger
 `validate_transaction_category_before_write` consulta el `code` del tipo
 y de la categoría, y valida que los gastos tengan una categoría de gasto
-(`fijo`, `variable`, `hormiga`, `factura`) y que los ingresos lleven
+(`fijo`, `variable`, `hormiga`, `factura`, `ocio`) y que los ingresos lleven
 una categoría de ingreso (`nomina`, `ocasional`, `negocio`,
 `rendimiento`, `otro`) o ninguna.
 
@@ -182,7 +183,7 @@ create table if not exists public.transactions (
   constraint transactions_category_rule check (
     (type = 'income' and category is null)
     or
-    (type = 'expense' and category in ('fijo', 'variable', 'hormiga', 'factura'))
+    (type = 'expense' and category in ('fijo', 'variable', 'hormiga', 'factura', 'ocio'))
   )
 );
 
@@ -244,7 +245,8 @@ de acceso. No crear políticas permisivas para `anon`.
 > `0007_transaction_types.sql`, las categorías opcionales de ingreso de
 > `0008_income_categories_reactivation.sql` y el catálogo
 > `public.transaction_categories` con `transactions.category_id` de
-> `0009_transaction_categories.sql`.
+> `0009_transaction_categories.sql` y la categoría `ocio` de
+> `0010_ocio_category.sql`.
 
 ### Migraciones versionadas
 
@@ -259,6 +261,7 @@ de acceso. No crear políticas permisivas para `anon`.
 | `0007_transaction_types.sql` | Normaliza el tipo en `public.transaction_types`, añade `transactions.type_id`, el trigger de categoría, el índice `(user_id, type_id)` y la RLS de lectura del catálogo. |
 | `0008_income_categories_reactivation.sql` | Reactiva categorías opcionales en ingresos (`nomina`, `ocasional`, `negocio`, `rendimiento`, `otro`): amplía `transactions_category_values_check` y el trigger. |
 | `0009_transaction_categories.sql` | Normaliza las categorías en `public.transaction_categories`, añade `transactions.category_id`, actualiza el trigger y la RLS de lectura del catálogo. |
+| `0010_ocio_category.sql` | Agrega la categoría de gasto `ocio` (ID `10`), amplía la restricción de códigos y actualiza el mensaje del trigger. |
 
 `0006` normaliza a `null` cualquier categoría de ingreso existente antes de
 reaplicar la restricción estricta. Si detecta gastos antiguos sin categoría
@@ -289,6 +292,10 @@ actualiza el trigger para validar que la categoría pertenezca al mismo
 tipo y elimina la columna `category`. Debe aplicarse junto con esta
 versión del frontend: la app consulta `type_id`, `category_id` y las
 relaciones `transaction_types(code)` / `transaction_categories(code)`.
+
+`0010` agrega la categoría de gasto `ocio` con ID `10` para salidas del
+fin de semana y paseos planeados. La app la acepta como categoría válida;
+debe aplicarse en Supabase antes de usarla en producción.
 
 La regla vigente es la de este documento. `REQUISITOS.md` §5.7 debe
 actualizarse si se mantiene la reactivación.

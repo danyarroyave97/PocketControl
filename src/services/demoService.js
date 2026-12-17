@@ -15,6 +15,7 @@
 
 const TRANSACTIONS_KEY = 'pocketcontrol:demo-transactions:v1';
 const MODE_KEY = 'pocketcontrol:demo-mode:v1';
+const HOME_VIEW_KEY = 'pocketcontrol:demo-home-view:v1';
 
 /** Límite defensivo: la demo no puede crecer sin control en el navegador. */
 const MAX_DEMO_TRANSACTIONS = 300;
@@ -58,7 +59,7 @@ const byDateDescending = (a, b) =>
 
 /**
  * Movimientos de ejemplo: suficientes para que el panel, los gráficos y las
- * cuatro categorías de gasto tengan cifras realistas.
+ * cinco categorías de gasto tengan cifras realistas.
  *
  * Las fechas del mes en curso nunca superan el día de hoy, así la demo se ve
  * coherente sin importar cuándo se abra.
@@ -86,6 +87,7 @@ export function createDemoTransactions(referenceDate = new Date()) {
     { type: 'income', category: 'ocasional', amount: 350000, description: 'Venta de un artículo usado', transaction_date: thisMonth(8) },
     { type: 'expense', category: 'hormiga', amount: 18000, description: 'Helado y snacks', transaction_date: thisMonth(9) },
     { type: 'expense', category: 'variable', amount: 58000, description: 'Almuerzo fuera de casa', transaction_date: thisMonth(10) },
+    { type: 'expense', category: 'ocio', amount: 90000, description: 'Salida de fin de semana', transaction_date: thisMonth(12) },
     // Mes anterior, para que el saldo acumulado no coincida con el del mes
     { type: 'income', category: 'nomina', amount: 3200000, description: 'Salario del mes anterior', transaction_date: previousMonth(15) },
     { type: 'expense', category: 'fijo', amount: 950000, description: 'Arriendo del mes anterior', transaction_date: previousMonth(16) },
@@ -201,5 +203,31 @@ export function setDemoModeActive(active) {
     }
   } catch {
     // Sin sessionStorage el modo sigue activo en memoria mientras dure la vista.
+  }
+}
+
+/** Vista inicial elegida en la demo (solo dura lo que dure la pestaña). */
+export function loadDemoHomeView() {
+  const storage = getStorage('session');
+  if (!storage) return '';
+  try {
+    return storage.getItem(HOME_VIEW_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+/** Guarda la vista inicial de la demo en la pestaña actual. */
+export function saveDemoHomeView(viewId) {
+  const storage = getStorage('session');
+  if (!storage) return;
+  try {
+    if (viewId) {
+      storage.setItem(HOME_VIEW_KEY, viewId);
+    } else {
+      storage.removeItem(HOME_VIEW_KEY);
+    }
+  } catch {
+    // Sin sessionStorage la preferencia sigue en memoria mientras dure la vista.
   }
 }

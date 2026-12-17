@@ -66,6 +66,8 @@ export default function PanelPrincipalView({
         return { icon: 'coffee', bg: 'bg-amber-100 text-amber-800', label: 'Hormiga / Antojos' };
       case 'factura':
         return { icon: 'bolt', bg: 'bg-blue-100 text-blue-700', label: 'Factura / Servicios' };
+      case 'ocio':
+        return { icon: 'local_activity', bg: 'bg-teal-100 text-teal-700', label: 'Ocio / Salidas planeadas' };
       default:
         return { icon: 'receipt_long', bg: 'bg-amber-50 text-amber-800', label: 'Sin categoría' };
     }

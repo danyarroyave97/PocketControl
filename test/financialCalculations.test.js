@@ -56,7 +56,7 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   const byCategory = calculateExpenseByCategory(mockTransactions);
   assert.deepStrictEqual(
     byCategory,
-    { fijo: 300000, variable: 100000, hormiga: 50000, factura: 150000 },
+    { fijo: 300000, variable: 100000, hormiga: 50000, factura: 150000, ocio: 0 },
     'El desglose por categorías debe coincidir exactamente'
   );
   console.log('✓ Prueba 1 superada: Cálculo de ingresos, gastos, balance y categorías');
@@ -85,6 +85,15 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
     transaction_date: '2026-11-03',
   });
   assert.strictEqual(validExpense.isValid, true, 'Un gasto bien formado debe ser válido');
+
+  const validOcioExpense = validateTransaction({
+    type: 'expense',
+    amount: 90000,
+    description: 'Salida del fin de semana',
+    category: 'ocio',
+    transaction_date: '2026-11-03',
+  });
+  assert.strictEqual(validOcioExpense.isValid, true, 'Un gasto de Ocio debe ser válido');
 
   // B: Ingreso válido
   const validIncome = validateTransaction({
@@ -297,7 +306,7 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
     );
   });
 
-  // Las cuatro categorías de gasto deben tener datos en el mes actual,
+  // Las cinco categorías de gasto deben tener datos en el mes actual,
   // porque son las tarjetas del resumen que abren Movimientos filtrado.
   const currentMonth = filterTransactions(demo, {
     startDate: '2026-12-01',

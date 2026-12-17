@@ -32,7 +32,7 @@ Es ideal para presentar la app a reclutadores o clientes sin mostrar informació
 - Panel principal con saldo disponible, ingresos y gastos del periodo.
 - Alerta visual y textual cuando el balance es negativo.
 - Registro, consulta, edición y eliminación de movimientos.
-- Categorías obligatorias para gastos: `fijo`, `variable`, `hormiga` y `factura`.
+- Categorías obligatorias para gastos: `fijo`, `variable`, `hormiga`, `factura` y `ocio`.
 - Categorías opcionales para ingresos: `nomina`, `ocasional`, `negocio`, `rendimiento` y `otro`.
 - Filtros por tipo, categoría, búsqueda y rango de fechas.
 - Reportes y gráficos con Chart.js.
@@ -42,7 +42,11 @@ Es ideal para presentar la app a reclutadores o clientes sin mostrar informació
 - Diseño responsive para móvil, tablet y escritorio.
 - Modo invitado de demostración con datos de ejemplo guardados solo en el navegador.
 - Configuración y perfil con nombre editable, avatar (foto de la cuenta o ícono),
-  información de moneda y formato, cambio de contraseña y cierre de sesión.
+  información de moneda y formato, vista inicial preferida, cambio de contraseña,
+  cierre de sesión y cierre de sesión en todos los dispositivos.
+- Gestión prudente del historial: reiniciar solo los movimientos del mes en
+  curso o borrar todo el historial completo con confirmaciones explícitas.
+- Favicon propio de PocketControl en la pestaña del navegador.
 
 ## Tecnologías
 

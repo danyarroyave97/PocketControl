@@ -6,11 +6,13 @@ import {
   validateDisplayName,
   resolveAvatar,
 } from '../../utils/profile.js';
+import { HOME_VIEWS, DEFAULT_HOME_VIEW } from '../../utils/preferences.js';
 import {
   validateNewPassword,
   passwordUpdateErrorMessage,
 } from '../../utils/authFlow.js';
 import UserAvatar, { AVATAR_ICONS, avatarIconStyle } from '../UserAvatar.jsx';
+import ConfirmDialog from '../ConfirmDialog.jsx';
 
 const TABS = [
   {
@@ -31,13 +33,30 @@ const TABS = [
     shortLabel: 'Seguridad',
     icon: 'shield_lock',
   },
+  {
+    id: 'historial',
+    label: 'Datos y Movimientos',
+    shortLabel: 'Historial',
+    icon: 'database',
+  },
 ];
+
+const HOME_VIEW_ICONS = {
+  'panel-principal': 'home',
+  movimientos: 'receipt_long',
+  'balance-y-reportes': 'pie_chart',
+};
 
 const PROVIDER_LABELS = {
   email: 'Correo y contraseña',
   google: 'Google',
   github: 'GitHub',
 };
+
+/** “1 movimiento” / “3 movimientos”. */
+function pluralMovements(count) {
+  return `${count} ${count === 1 ? 'movimiento' : 'movimientos'}`;
+}
 
 /**
  * Pantalla de configuración y perfil.
@@ -53,8 +72,15 @@ export default function ConfiguracionView({
   isDemo = false,
   profileName = '',
   avatarIcon = '',
+  homeView = DEFAULT_HOME_VIEW,
+  monthCount = 0,
+  historyCount = 0,
   onSaveProfile,
+  onSaveHomeView,
+  onResetMonth,
+  onResetAll,
   onSignOut,
+  onSignOutEverywhere,
 }) {
   const [activeTab, setActiveTab] = useState('datos');
 
@@ -65,6 +91,19 @@ export default function ConfiguracionView({
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileMessage, setProfileMessage] = useState('');
+
+  // Preferencias: vista inicial
+  const [homeViewDraft, setHomeViewDraft] = useState(homeView || DEFAULT_HOME_VIEW);
+  const [savingHomeView, setSavingHomeView] = useState(false);
+  const [homeViewError, setHomeViewError] = useState('');
+  const [homeViewMessage, setHomeViewMessage] = useState('');
+
+  // Datos y movimientos: acciones destructivas
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [dataMessage, setDataMessage] = useState('');
+  const [dataError, setDataError] = useState('');
 
   // Seguridad
   const [password, setPassword] = useState('');
@@ -82,6 +121,19 @@ export default function ConfiguracionView({
   useEffect(() => {
     setIcon(avatarIcon);
   }, [avatarIcon]);
+
+  useEffect(() => {
+    setHomeViewDraft(homeView || DEFAULT_HOME_VIEW);
+  }, [homeView]);
+
+  const monthLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat('es-CO', {
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date()),
+    []
+  );
 
   const email = user?.email || '';
   const metadata = user?.user_metadata || {};
@@ -151,6 +203,102 @@ export default function ConfiguracionView({
     setIcon(iconId);
     setProfileMessage('');
   };
+
+  const handleSaveHomeView = async () => {
+    setHomeViewError('');
+    setHomeViewMessage('');
+    if (!homeViewDraft || homeViewDraft === homeView) return;
+
+    setSavingHomeView(true);
+    try {
+      await onSaveHomeView?.(homeViewDraft);
+      setHomeViewMessage('La vista inicial se guardó correctamente.');
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al guardar la vista inicial:', err?.message || err);
+      setHomeViewError(err?.message || 'No pudimos guardar la vista inicial. Inténtalo de nuevo.');
+    } finally {
+      setSavingHomeView(false);
+    }
+  };
+
+  const openConfirm = (type) => {
+    setActionError('');
+    setDataMessage('');
+    setDataError('');
+    setConfirmAction(type);
+  };
+
+  const closeConfirm = () => {
+    if (actionBusy) return;
+    setConfirmAction(null);
+    setActionError('');
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    setActionBusy(true);
+    setActionError('');
+    setDataMessage('');
+    setDataError('');
+
+    try {
+      if (confirmAction === 'month') {
+        const removed = await onResetMonth?.();
+        setDataMessage(
+          removed > 0
+            ? `Se reiniciaron los movimientos de ${monthLabel}.`
+            : `No había movimientos en ${monthLabel}.`
+        );
+      } else if (confirmAction === 'all') {
+        const removed = await onResetAll?.();
+        setDataMessage(
+          removed > 0
+            ? `Se borró todo el historial (${pluralMovements(removed)}).`
+            : 'No había movimientos para borrar.'
+        );
+      } else if (confirmAction === 'signout-all') {
+        await onSignOutEverywhere?.();
+      }
+      setConfirmAction(null);
+    } catch (err) {
+      console.error('[ConfiguracionView] Error en la acción de configuración:', err?.message || err);
+      setActionError(err?.message || 'No pudimos completar la acción. Inténtalo de nuevo.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const confirmCopy = useMemo(() => {
+    if (confirmAction === 'month') {
+      return {
+        title: '¿Reiniciar los movimientos de este mes?',
+        description: `Se eliminarán ${pluralMovements(monthCount)} de ${monthLabel}. Los demás meses no se tocan.`,
+        confirmLabel: 'Reiniciar este mes',
+        tone: 'danger',
+        requireText: '',
+      };
+    }
+    if (confirmAction === 'all') {
+      return {
+        title: '¿Borrar todo el historial?',
+        description: `Se eliminarán ${pluralMovements(historyCount)} de todos los meses. Esta acción no se puede deshacer.`,
+        confirmLabel: 'Borrar todo el historial',
+        tone: 'danger',
+        requireText: 'BORRAR',
+      };
+    }
+    if (confirmAction === 'signout-all') {
+      return {
+        title: '¿Cerrar sesión en todos los dispositivos?',
+        description:
+          'Se cerrarán las sesiones abiertas de tu cuenta en otros navegadores y equipos.',
+        confirmLabel: 'Cerrar en todos',
+        tone: 'danger',
+        requireText: '',
+      };
+    }
+    return null;
+  }, [confirmAction, monthCount, historyCount, monthLabel]);
 
   return (
     <div className="flex flex-col gap-5 sm:gap-7 max-w-6xl mx-auto w-full">
@@ -499,6 +647,111 @@ export default function ConfiguracionView({
               Si más adelante quieres elegir otro formato, se define aquí.
             </p>
           </div>
+
+          <div className="border-t border-surface-container pt-5 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[22px]">home</span>
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                  Vista inicial
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Elige qué quieres ver al abrir PocketControl.
+                </p>
+              </div>
+            </div>
+
+            <div
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+              role="radiogroup"
+              aria-label="Vista inicial"
+            >
+              {HOME_VIEWS.map((view) => {
+                const selected = homeViewDraft === view.id;
+                return (
+                  <button
+                    key={view.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setHomeViewDraft(view.id);
+                      setHomeViewError('');
+                      setHomeViewMessage('');
+                    }}
+                    className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1.5 transition-all ${
+                      selected
+                        ? 'border-primary bg-emerald-50/70 shadow-sm'
+                        : 'border-surface-container-high bg-surface-container-low/50 hover:border-emerald-300'
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[22px] ${
+                        selected ? 'text-primary' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {HOME_VIEW_ICONS[view.id] || 'dashboard'}
+                    </span>
+                    <span
+                      className={`text-xs sm:text-sm font-bold leading-tight ${
+                        selected ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {view.label}
+                    </span>
+                    <span className="text-[11px] text-on-surface-variant leading-snug">
+                      {view.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {homeViewError && (
+              <div
+                role="alert"
+                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">
+                  error
+                </span>
+                <span>{homeViewError}</span>
+              </div>
+            )}
+
+            {homeViewMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">
+                  check_circle
+                </span>
+                <span>{homeViewMessage}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveHomeView}
+                disabled={savingHomeView || homeViewDraft === homeView}
+                className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {savingHomeView ? (
+                  <span className="material-symbols-outlined text-[18px] animate-spin">
+                    progress_activity
+                  </span>
+                ) : (
+                  <span className="material-symbols-outlined text-[18px]">save</span>
+                )}
+                <span>{savingHomeView ? 'Guardando...' : 'Guardar vista inicial'}</span>
+              </button>
+            </div>
+          </div>
         </section>
       )}
 
@@ -676,21 +929,181 @@ export default function ConfiguracionView({
             </>
           )}
 
-          <div className="border-t border-surface-container pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs text-on-surface-variant">
-              ¿Salir de la cuenta en este equipo?
-            </p>
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-secondary/30 text-secondary hover:bg-secondary-fixed/30 font-bold text-sm px-4 py-2.5 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px]">logout</span>
-              <span>{isDemo ? 'Salir de la demo' : 'Cerrar sesión'}</span>
-            </button>
+          <div className="border-t border-surface-container pt-4 flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-on-surface-variant">
+                ¿Salir de la cuenta en este equipo?
+              </p>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="flex items-center justify-center gap-2 rounded-2xl border border-secondary/30 text-secondary hover:bg-secondary-fixed/30 font-bold text-sm px-4 py-2.5 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span>{isDemo ? 'Salir de la demo' : 'Cerrar sesión'}</span>
+              </button>
+            </div>
+
+            {!isDemo && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-on-surface-variant">
+                  ¿Cerrar la sesión en todos tus dispositivos?
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openConfirm('signout-all')}
+                  className="flex items-center justify-center gap-2 rounded-2xl border border-surface-container-high bg-white text-on-surface-variant hover:bg-surface-container-low font-bold text-sm px-4 py-2.5 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">devices</span>
+                  <span>Cerrar sesión en todos los dispositivos</span>
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}
+
+      {/* Datos y Movimientos */}
+      {activeTab === 'historial' && (
+        <section
+          role="tabpanel"
+          id="config-panel-historial"
+          aria-labelledby="config-tab-historial"
+          className="bg-surface-container-lowest rounded-3xl border border-surface-container-high shadow-sm p-5 sm:p-7 flex flex-col gap-5"
+        >
+          <header className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[22px]">database</span>
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-on-surface">
+                Datos y Movimientos
+              </h2>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                Tu actividad registrada y las acciones para reiniciar el historial.
+              </p>
+            </div>
+          </header>
+
+          {isDemo && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 text-xs sm:text-sm font-medium flex items-start gap-2">
+              <span className="material-symbols-outlined text-[20px] shrink-0 text-amber-700">
+                visibility
+              </span>
+              <span>
+                En modo invitado, reiniciar solo afecta los datos de ejemplo guardados en
+                este navegador. No se toca ninguna cuenta real.
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-surface-container-high bg-surface-container-low/50 p-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-on-surface-variant">
+                Este mes ({monthLabel})
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-on-surface">
+                {pluralMovements(monthCount)}
+              </p>
+              <p className="mt-1 text-xs text-on-surface-variant">
+                Movimientos registrados en el mes en curso.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-surface-container-high bg-surface-container-low/50 p-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-on-surface-variant">
+                Historial completo
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-on-surface">
+                {pluralMovements(historyCount)}
+              </p>
+              <p className="mt-1 text-xs text-on-surface-variant">
+                Todos los meses registrados en tu cuenta.
+              </p>
+            </div>
+          </div>
+
+          {dataMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">
+                check_circle
+              </span>
+              <span>{dataMessage}</span>
+            </div>
+          )}
+
+          {dataError && (
+            <div
+              role="alert"
+              className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">
+                error
+              </span>
+              <span>{dataError}</span>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[22px]">warning</span>
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                  Zona de reinicio
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  Estas acciones borran movimientos y no se pueden deshacer. Tu cuenta y
+                  tu perfil se conservan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => openConfirm('month')}
+                disabled={monthCount === 0}
+                className="flex-1 flex items-center justify-center gap-2 rounded-2xl border border-rose-300 bg-white text-rose-700 hover:bg-rose-100 font-extrabold text-sm px-4 py-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+                <span>Reiniciar solo este mes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openConfirm('all')}
+                disabled={historyCount === 0}
+                className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-secondary hover:bg-secondary-container text-white font-extrabold text-sm px-4 py-3 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+                <span>Borrar todo el historial</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">
+              «Reiniciar solo este mes» borra únicamente los movimientos de {monthLabel}.
+              «Borrar todo el historial» elimina los movimientos de todos los meses.
+            </p>
+          </div>
+        </section>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(confirmCopy)}
+        title={confirmCopy?.title || ''}
+        description={confirmCopy?.description || ''}
+        confirmLabel={confirmCopy?.confirmLabel}
+        tone={confirmCopy?.tone}
+        requireText={confirmCopy?.requireText || ''}
+        busy={actionBusy}
+        error={actionError}
+        onConfirm={handleConfirmAction}
+        onCancel={closeConfirm}
+      />
     </div>
   );
 }

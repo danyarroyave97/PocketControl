@@ -30,7 +30,8 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
     categoryExpenses.fijo +
     categoryExpenses.variable +
     categoryExpenses.hormiga +
-    categoryExpenses.factura;
+    categoryExpenses.factura +
+    categoryExpenses.ocio;
 
   // 1. Datos para gráfico de barras: Ingresos vs Gastos
   const barData = {
@@ -71,7 +72,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
 
   // 2. Datos para gráfico de dona: Gastos por Categoría
   const doughnutData = {
-    labels: ['Fijo', 'Variable', 'Hormiga', 'Factura'],
+    labels: ['Fijo', 'Variable', 'Hormiga', 'Factura', 'Ocio'],
     datasets: [
       {
         data: [
@@ -79,8 +80,9 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
           categoryExpenses.variable,
           categoryExpenses.hormiga,
           categoryExpenses.factura,
+          categoryExpenses.ocio,
         ],
-        backgroundColor: ['#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444'],
+        backgroundColor: ['#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444', '#14B8A6'],
         borderWidth: 2,
         borderColor: '#FFFFFF',
       },
@@ -132,7 +134,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
       <div className={styles.chartCard}>
         <div className={styles.chartHeader}>
           <h3 className={styles.chartTitle}>Distribución de Gastos por Categoría</h3>
-          <p className={styles.chartSubtitle}>Clasificación: Fijo, Variable, Hormiga y Factura</p>
+          <p className={styles.chartSubtitle}>Clasificación: Fijo, Variable, Hormiga, Factura y Ocio</p>
         </div>
         <div className={styles.canvasWrapper}>
           {totalCategories > 0 ? (

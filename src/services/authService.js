@@ -58,6 +58,16 @@ export const authService = {
   },
 
   /**
+   * Cierra la sesión en todos los dispositivos y navegadores de la cuenta.
+   * Requiere conexión: Supabase revoca los refresh tokens activos.
+   */
+  async signOutEverywhere() {
+    if (!isSupabaseConfigured) return;
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+    if (error) throw error;
+  },
+
+  /**
    * Obtiene la sesión actual.
    */
   async getSession() {

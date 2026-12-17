@@ -93,6 +93,7 @@ export default function FilterBar({ filters, onFilterChange, onReset }) {
             <option value="variable">Variable</option>
             <option value="hormiga">Hormiga</option>
             <option value="factura">Factura</option>
+            <option value="ocio">Ocio</option>
           </select>
         </div>
 

@@ -1,7 +1,7 @@
 /**
  * Lista de categorías permitidas para gastos según REQUISITOS.md
  */
-export const ALLOWED_EXPENSE_CATEGORIES = ['fijo', 'variable', 'hormiga', 'factura'];
+export const ALLOWED_EXPENSE_CATEGORIES = ['fijo', 'variable', 'hormiga', 'factura', 'ocio'];
 
 /**
  * Lista de categorías opcionales para ingresos (reactivadas en la migración 0008).
@@ -63,9 +63,9 @@ export function calculateBalance(transactions = []) {
 }
 
 /**
- * Agrupa los gastos por categoría según las 4 categorías permitidas.
+ * Agrupa los gastos por categoría según las 5 categorías permitidas.
  * @param {Array} transactions
- * @returns {{ fijo: number, variable: number, hormiga: number, factura: number }}
+ * @returns {{ fijo: number, variable: number, hormiga: number, factura: number, ocio: number }}
  */
 export function calculateExpenseByCategory(transactions = []) {
   const result = {
@@ -73,6 +73,7 @@ export function calculateExpenseByCategory(transactions = []) {
     variable: 0,
     hormiga: 0,
     factura: 0,
+    ocio: 0,
   };
 
   if (!Array.isArray(transactions)) return result;
@@ -169,7 +170,7 @@ export function validateTransaction(transaction) {
   // 5. Categoría según regla de negocio
   if (transaction.type === 'expense') {
     if (!transaction.category || !ALLOWED_EXPENSE_CATEGORIES.includes(transaction.category)) {
-      errors.category = 'Todo gasto debe tener una categoría válida: fijo, variable, hormiga o factura.';
+      errors.category = 'Todo gasto debe tener una categoría válida: fijo, variable, hormiga, factura u ocio.';
     }
   } else if (transaction.type === 'income') {
     // Los ingresos pueden llevar una categoría opcional del catálogo de

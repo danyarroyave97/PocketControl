@@ -188,6 +188,7 @@ export default function TransactionForm({
                   <option value="variable">Variable (mercado, ropa, entretenimiento)</option>
                   <option value="hormiga">Hormiga (cafés, snacks, compras menores)</option>
                   <option value="factura">Factura (servicios públicos, suscripciones)</option>
+                  <option value="ocio">Ocio (salidas y paseos planeados)</option>
                 </select>
                 {errors.category && (
                   <span id="category-error" className={styles.errorText} role="alert">

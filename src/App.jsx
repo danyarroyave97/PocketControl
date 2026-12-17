@@ -90,6 +90,12 @@ export default function App() {
     }
   };
 
+  // Revoca la sesión en todos los dispositivos de la cuenta.
+  const handleSignOutEverywhere = async () => {
+    await authService.signOutEverywhere();
+    setUser(null);
+  };
+
   const handleStartDemo = () => {
     setDemoModeActive(true);
     setIsDemo(true);
@@ -178,6 +184,7 @@ export default function App() {
           isDemo={isDemo}
           onExitDemo={handleExitDemo}
           onSignOut={handleSignOut}
+          onSignOutEverywhere={handleSignOutEverywhere}
         />
       )}
     </div>

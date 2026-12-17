@@ -149,6 +149,7 @@ export default function NuevoRegistroView({
     { id: 'factura', emoji: '💡', title: 'Factura', desc: 'Servicios, luz, agua, internet' },
     { id: 'fijo', emoji: '🏠', title: 'Fijo', desc: 'Arriendo, vivienda, educación' },
     { id: 'hormiga', emoji: '☕', title: 'Hormiga', desc: 'Café, snacks, gastos pequeños' },
+    { id: 'ocio', emoji: '🎟️', title: 'Ocio', desc: 'Salidas del fin de semana y paseos planeados' },
   ];
 
   const incomeCategoryOptions = [
@@ -167,7 +168,7 @@ export default function NuevoRegistroView({
     if (errors.category) setErrors((prev) => ({ ...prev, category: null }));
 
     if (nextType === 'expense') {
-      const validExpense = ['variable', 'factura', 'fijo', 'hormiga'].includes(category);
+      const validExpense = ['variable', 'factura', 'fijo', 'hormiga', 'ocio'].includes(category);
       if (!validExpense) setCategory('variable');
     } else {
       const validIncome = ['nomina', 'ocasional', 'negocio', 'rendimiento', 'otro'].includes(category);

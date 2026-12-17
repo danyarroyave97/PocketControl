@@ -121,6 +121,8 @@ export function getCategoryBadge(category, type = 'expense') {
       return { label: 'Gasto Hormiga', icon: 'local_cafe', bg: 'bg-purple-100 text-purple-800' };
     case 'factura':
       return { label: 'Factura / Servicio', icon: 'receipt_long', bg: 'bg-rose-100 text-rose-800' };
+    case 'ocio':
+      return { label: 'Ocio / Salidas planeadas', icon: 'local_activity', bg: 'bg-teal-100 text-teal-800' };
     default:
       return { label: 'Gasto', icon: 'arrow_upward', bg: 'bg-gray-100 text-gray-800' };
   }

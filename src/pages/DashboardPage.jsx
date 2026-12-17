@@ -3,6 +3,11 @@ import { transactionService } from '../services/transactionService.js';
 import { authService } from '../services/authService.js';
 import { resolveDisplayName } from '../utils/profile.js';
 import {
+  DEFAULT_HOME_VIEW,
+  isValidHomeView,
+  resolveHomeView,
+} from '../utils/preferences.js';
+import {
   calculateTotalIncome,
   calculateTotalExpense,
   calculateBalance,
@@ -15,6 +20,8 @@ import {
   saveDemoTransactions,
   resetDemoTransactions,
   nextDemoId,
+  loadDemoHomeView,
+  saveDemoHomeView,
 } from '../services/demoService.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Header from '../components/Header.jsx';
@@ -25,8 +32,22 @@ import NuevoRegistroView from '../components/views/NuevoRegistroView.jsx';
 import BalanceYReportesView from '../components/views/BalanceYReportesView.jsx';
 import ConfiguracionView from '../components/views/ConfiguracionView.jsx';
 
-export default function DashboardPage({ user, onSignOut, isDemo = false, onExitDemo }) {
-  const [activeView, setActiveView] = useState('panel-principal');
+export default function DashboardPage({
+  user,
+  onSignOut,
+  onSignOutEverywhere,
+  isDemo = false,
+  onExitDemo,
+}) {
+  // Vista inicial elegida en Configuración (o la última de la demo).
+  const [homeView, setHomeView] = useState(() => {
+    if (isDemo) {
+      const demoView = loadDemoHomeView();
+      return isValidHomeView(demoView) ? demoView : resolveHomeView(user);
+    }
+    return resolveHomeView(user);
+  });
+  const [activeView, setActiveView] = useState(homeView || DEFAULT_HOME_VIEW);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // Perfil visible: se puede editar desde Configuración sin recargar la página.
   const [profileName, setProfileName] = useState(() => resolveDisplayName(user));
@@ -224,6 +245,93 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
     showToast('Datos del perfil actualizados');
   };
 
+  // Guarda la vista con la que se abrirá la app en el próximo ingreso.
+  const handleSaveHomeView = async (viewId) => {
+    if (!isValidHomeView(viewId)) {
+      throw new Error('Vista inicial inválida.');
+    }
+
+    if (isDemo) {
+      saveDemoHomeView(viewId);
+      setHomeView(viewId);
+      showToast('Vista inicial de la demo actualizada');
+      return;
+    }
+
+    await authService.updateProfile({ home_view: viewId });
+    setHomeView(viewId);
+    showToast('Vista inicial actualizada');
+  };
+
+  // Reinicia los movimientos del mes en curso (no toca otros meses).
+  const handleResetMonth = async () => {
+    setEditingTx(null);
+
+    if (isDemo) {
+      const next = transactions.filter(
+        (tx) =>
+          tx.transaction_date < currentMonthRange.startDate ||
+          tx.transaction_date > currentMonthRange.endDate
+      );
+      const removed = transactions.length - next.length;
+      setTransactions(next);
+      saveDemoTransactions(next);
+      showToast(
+        removed > 0
+          ? `Se reinició el mes en la demo (${removed} movimientos)`
+          : 'La demo no tenía movimientos este mes'
+      );
+      return removed;
+    }
+
+    const removed = await transactionService.deleteTransactionsBetween(
+      currentMonthRange.startDate,
+      currentMonthRange.endDate
+    );
+    await fetchTransactions();
+    showToast(
+      removed > 0
+        ? `Se eliminaron ${removed} movimientos de este mes`
+        : 'No había movimientos este mes'
+    );
+    return removed;
+  };
+
+  // Borra todo el historial financiero; la cuenta y el perfil se conservan.
+  const handleResetAll = async () => {
+    setEditingTx(null);
+
+    if (isDemo) {
+      const removed = transactions.length;
+      setTransactions([]);
+      saveDemoTransactions([]);
+      showToast(
+        removed > 0
+          ? `Historial de la demo borrado (${removed} movimientos)`
+          : 'La demo ya estaba vacía'
+      );
+      return removed;
+    }
+
+    const removed = await transactionService.deleteAllTransactions();
+    await fetchTransactions();
+    showToast(
+      removed > 0
+        ? `Se eliminaron ${removed} movimientos de todo el historial`
+        : 'No había movimientos para borrar'
+    );
+    return removed;
+  };
+
+  // Cierra la sesión en todos los dispositivos (solo cuentas reales).
+  const handleSignOutEverywhere = async () => {
+    if (isDemo) {
+      onExitDemo?.();
+      return;
+    }
+    await onSignOutEverywhere?.();
+  };
+
   return (
     <div className="app-viewport bg-surface flex flex-col">
       {/* Toast de notificación */}
@@ -401,8 +509,15 @@ export default function DashboardPage({ user, onSignOut, isDemo = false, onExitD
                 isDemo={isDemo}
                 profileName={profileName}
                 avatarIcon={avatarIcon}
+                homeView={homeView}
+                monthCount={periodTransactions.length}
+                historyCount={transactions.length}
                 onSaveProfile={handleSaveProfile}
+                onSaveHomeView={handleSaveHomeView}
+                onResetMonth={handleResetMonth}
+                onResetAll={handleResetAll}
                 onSignOut={isDemo ? onExitDemo : onSignOut}
+                onSignOutEverywhere={handleSignOutEverywhere}
               />
             )}
           </>

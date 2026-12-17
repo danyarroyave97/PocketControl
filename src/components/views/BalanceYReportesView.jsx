@@ -64,6 +64,16 @@ export default function BalanceYReportesView({
       icon: 'icecream',
       iconColor: 'text-secondary',
     },
+    {
+      id: 'ocio',
+      title: '5) Ocio (Salidas y Paseos Planeados)',
+      desc: 'Salidas del fin de semana y paseos previstos en el mes',
+      amount: categoryExpenses.ocio,
+      percentage: getCatPercentage(categoryExpenses.ocio),
+      colorBg: 'bg-teal-500',
+      icon: 'local_activity',
+      iconColor: 'text-teal-600',
+    },
   ];
 
   return (
@@ -278,7 +288,7 @@ export default function BalanceYReportesView({
               </span>
               <span>
                 Hay <strong>{formatCOP(uncategorizedExpense)}</strong> en gastos sin categoría.
-                Edítalos y asígnales una de las 4 categorías para que el resumen cuadre.
+                Edítalos y asígnales una de las 5 categorías para que el resumen cuadre.
               </span>
             </div>
           )}
@@ -291,7 +301,7 @@ export default function BalanceYReportesView({
               </span>
             </div>
             <span className="text-[11px] sm:text-xs font-semibold text-primary bg-surface-container px-2.5 py-1 rounded-full">
-              4 categorías del MVP
+              5 categorías del MVP
             </span>
           </div>
         </div>

@@ -52,16 +52,23 @@ usuario autenticado es propietario de sus datos.
 -   Configuración y perfil desde el avatar del encabezado o del menú
     lateral: nombre visible editable, correo de solo lectura, avatar con
     prioridad a la foto de la cuenta y opción de elegir un ícono (con
-    reversión a la foto), información de moneda y formato, cambio de
-    contraseña y cierre de sesión. En el modo invitado los cambios son
-    locales y se avisa que no se guardan en Supabase.
+    reversión a la foto), información de moneda y formato, vista inicial
+    preferida (`Mi Plata`, `Ver Movimientos` o `Resumen del Mes`), cambio de
+    contraseña, cierre de sesión y cierre de sesión en todos los
+    dispositivos. En el modo invitado los cambios son locales y se avisa
+    que no se guardan en Supabase.
+-   Datos y movimientos en configuración: reiniciar solo los movimientos
+    del mes en curso o borrar todo el historial de todos los meses, ambas
+    con confirmación explícita; la cuenta y el perfil se conservan. En la
+    demo solo afecta los datos locales del navegador.
 
 ### Módulo 2 --- Registro y gestión de movimientos
 
 -   Crear movimientos de ingreso o gasto.
 -   Consultar, editar y eliminar movimientos propios.
 -   Campos: tipo, monto, descripción, fecha y categoría cuando aplique.
--   Categorías de gasto permitidas: fijo, variable, hormiga y factura.
+-   Categorías de gasto permitidas: fijo, variable, hormiga, factura y ocio
+    (salidas del fin de semana y paseos planeados).
 -   Categorías opcionales de ingreso: nomina, ocasional, negocio,
     rendimiento y otro.
 -   Validación tanto en frontend como en base de datos.
@@ -87,7 +94,7 @@ usuario autenticado es propietario de sus datos.
 4.  La descripción es obligatoria.
 5.  La fecha es obligatoria.
 6.  Todo gasto debe tener una categoría válida: `fijo`, `variable`,
-    `hormiga` o `factura`.
+    `hormiga`, `factura` u `ocio`.
 7.  Los ingresos pueden llevar una categoría opcional: `nomina`,
     `ocasional`, `negocio`, `rendimiento` u `otro`, o ninguna (`null`).
     *(Cambio autorizado el 2026-11-06: reactivación solicitada por el
@@ -140,7 +147,7 @@ usuario autenticado es propietario de sus datos.
   Fecha                               Obligatoria; fecha válida.
 
   Categoría                           Obligatoria para gastos y limitada
-                                      a las cuatro categorías permitidas;
+                                      a las cinco categorías permitidas;
                                       nula para ingresos.
   -----------------------------------------------------------------------
 
@@ -172,6 +179,12 @@ imponer las restricciones críticas.
 -   En el modo invitado, los ajustes de perfil son locales, se avisa que
     no se guardan en Supabase y el cambio de contraseña no está
     disponible.
+-   La vista inicial elegida se aplica al abrir el panel y solo acepta
+    `panel-principal`, `movimientos` o `balance-y-reportes`.
+-   Reiniciar el mes elimina únicamente los movimientos del mes calendario
+    en curso; borrar todo el historial exige escribir «BORRAR» y elimina
+    todos los movimientos del usuario sin borrar la cuenta. Ambas acciones
+    respetan RLS y piden confirmación previa.
 
 ### Movimientos
 

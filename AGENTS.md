@@ -86,7 +86,7 @@ coherente.
 -   El monto debe ser numérico y estrictamente mayor que cero.
 -   Los campos obligatorios no pueden estar vacíos.
 -   Todo gasto debe tener exactamente una categoría permitida: `fijo`,
-    `variable`, `hormiga` o `factura`.
+    `variable`, `hormiga`, `factura` u `ocio`.
 -   Para ingresos, la categoría será nula en el MVP.
 -   El balance es la suma de ingresos menos la suma de gastos.
 -   El saldo negativo debe generar una alerta visual clara.

@@ -79,6 +79,7 @@ function getCategoryIds() {
           'variable',
           'hormiga',
           'factura',
+          'ocio',
           'nomina',
           'ocasional',
           'negocio',
@@ -303,5 +304,67 @@ export const transactionService = {
       console.error('[transactionService] Error al eliminar transacción:', error.message || error);
       throw error;
     }
+  },
+
+  /**
+   * Elimina en bloque los movimientos de un rango de fechas inclusivo.
+   * RLS limita la operación a las filas del usuario autenticado.
+   *
+   * @param {string} startDate Fecha inicial `YYYY-MM-DD`.
+   * @param {string} endDate Fecha final `YYYY-MM-DD`.
+   * @returns {Promise<number>} Cantidad de movimientos eliminados.
+   */
+  async deleteTransactionsBetween(startDate, endDate) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    if (!startDate || !endDate) {
+      throw new Error('El rango de fechas no es válido.');
+    }
+
+    const { error, count } = await supabase
+      .from('transactions')
+      .delete({ count: 'exact' })
+      .gte('transaction_date', startDate)
+      .lte('transaction_date', endDate);
+
+    if (error) {
+      console.error(
+        '[transactionService] Error al reiniciar el mes:',
+        error.message || error
+      );
+      throw error;
+    }
+
+    return count ?? 0;
+  },
+
+  /**
+   * Elimina todos los movimientos del usuario autenticado. La cuenta y el
+   * perfil se conservan; solo se borra el historial financiero.
+   *
+   * @returns {Promise<number>} Cantidad de movimientos eliminados.
+   */
+  async deleteAllTransactions() {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+
+    // `not id is null` es un filtro que abarca todas las filas y deja la
+    // intención explícita; RLS restringe el borrado al usuario de la sesión.
+    const { error, count } = await supabase
+      .from('transactions')
+      .delete({ count: 'exact' })
+      .not('id', 'is', null);
+
+    if (error) {
+      console.error(
+        '[transactionService] Error al borrar el historial:',
+        error.message || error
+      );
+      throw error;
+    }
+
+    return count ?? 0;
   },
 };
