@@ -116,6 +116,21 @@ export const authService = {
   },
 
   /**
+   * Solicita el cambio de correo. Supabase envía el enlace de confirmación.
+   */
+  async updateEmail(email) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    const { data, error } = await supabase.auth.updateUser(
+      { email },
+      { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL }
+    );
+    if (error) throw error;
+    return data;
+  },
+
+  /**
    * Solicitud de recuperación de contraseña.
    */
   async resetPassword(email) {

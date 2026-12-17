@@ -107,6 +107,59 @@ export function validateNewPassword(password, confirmation) {
 }
 
 /**
+ * Valida el cambio de correo electrónico.
+ *
+ * @param {string} currentEmail
+ * @param {string} newEmail
+ * @returns {{ isValid: boolean, value: string, error: string }}
+ */
+export function validateEmailChange(currentEmail, newEmail) {
+  const value = String(newEmail ?? '').trim().toLowerCase();
+  const current = String(currentEmail ?? '').trim().toLowerCase();
+
+  if (!value) {
+    return { isValid: false, value, error: 'Escribe tu nuevo correo electrónico.' };
+  }
+  if (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+    return { isValid: false, value, error: 'Escribe un correo electrónico válido.' };
+  }
+  if (value === current) {
+    return { isValid: false, value, error: 'El nuevo correo debe ser diferente al actual.' };
+  }
+  return { isValid: true, value, error: '' };
+}
+
+/**
+ * Traduce los errores de Supabase al solicitar el cambio de correo.
+ *
+ * @param {unknown} error
+ * @returns {string}
+ */
+export function emailUpdateErrorMessage(error) {
+  const text = String(
+    (error && typeof error === 'object' && 'message' in error && error.message) || error || ''
+  );
+  const normalized = text.toLowerCase();
+
+  if (!normalized) {
+    return 'No pudimos solicitar el cambio de correo. Inténtalo de nuevo.';
+  }
+  if (/already registered|already exists|already been registered|email address is already/.test(normalized)) {
+    return 'Ese correo ya está registrado en otra cuenta.';
+  }
+  if (/invalid email|unable to validate email|email address is invalid/.test(normalized)) {
+    return 'Escribe un correo electrónico válido.';
+  }
+  if (/rate limit|too many|for security purposes/.test(normalized)) {
+    return 'Hubo demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.';
+  }
+  if (/session missing|not authenticated|invalid jwt|token has expired/.test(normalized)) {
+    return 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo de nuevo.';
+  }
+  return 'No pudimos solicitar el cambio de correo. Inténtalo de nuevo.';
+}
+
+/**
  * Traduce los errores de Supabase al actualizar la contraseña.
  *
  * @param {unknown} error

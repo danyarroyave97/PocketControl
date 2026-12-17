@@ -24,12 +24,24 @@ import {
   recoveryLinkErrorMessage,
   validateNewPassword,
   passwordUpdateErrorMessage,
+  validateEmailChange,
+  emailUpdateErrorMessage,
 } from '../src/utils/authFlow.js';
 import {
   validateDisplayName,
   resolveAvatar,
   MAX_NAME_LENGTH,
 } from '../src/utils/profile.js';
+import {
+  isValidTheme,
+  resolveTheme,
+  resolveEffectiveTheme,
+} from '../src/utils/theme.js';
+import {
+  validateAvatarFile,
+  avatarObjectPath,
+  MAX_AVATAR_BYTES,
+} from '../src/utils/avatar.js';
 
 console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
 
@@ -482,6 +494,66 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   );
 
   console.log('✓ Prueba 10 superada: Nombre visible y prioridad del avatar');
+}
+
+// 11. Foto de perfil, cambio de correo y tema
+{
+  // Foto: tipo, tamaño y ruta fija por usuario
+  assert.strictEqual(validateAvatarFile(null).isValid, false, 'Sin archivo debe rechazarse');
+  assert.strictEqual(
+    validateAvatarFile({ type: 'text/plain', size: 100 }).isValid,
+    false,
+    'Un tipo que no es imagen debe rechazarse'
+  );
+  assert.strictEqual(
+    validateAvatarFile({ type: 'image/jpeg', size: MAX_AVATAR_BYTES + 1 }).isValid,
+    false,
+    'Una foto de más de 2 MB debe rechazarse'
+  );
+  assert.strictEqual(
+    validateAvatarFile({ type: 'image/png', size: MAX_AVATAR_BYTES }).isValid,
+    true,
+    'Una foto de 2 MB exactos debe aceptarse'
+  );
+  assert.strictEqual(avatarObjectPath('user-123'), 'user-123/avatar.webp');
+  assert.strictEqual(avatarObjectPath(''), '', 'Sin usuario no hay ruta de foto');
+  assert.deepStrictEqual(
+    resolveAvatar({ avatarUrl: 'data:image/webp;base64,AAAA' }),
+    { type: 'photo', value: 'data:image/webp;base64,AAAA' },
+    'La foto local de la demo debe poder mostrarse'
+  );
+
+  // Correo: validación y mensajes de error
+  const emailOk = validateEmailChange('ana@correo.com', '  NUEVA@Correo.com ');
+  assert.strictEqual(emailOk.isValid, true, 'Un correo nuevo válido debe aceptarse');
+  assert.strictEqual(emailOk.value, 'nueva@correo.com', 'El correo debe normalizarse');
+  assert.strictEqual(
+    validateEmailChange('ana@correo.com', 'ana@correo.com').isValid,
+    false,
+    'El mismo correo actual debe rechazarse'
+  );
+  assert.strictEqual(
+    validateEmailChange('ana@correo.com', 'correo-malo').isValid,
+    false,
+    'Un correo con formato inválido debe rechazarse'
+  );
+  assert.ok(
+    emailUpdateErrorMessage({ message: 'A user with this email address has already been registered' })
+      .toLowerCase()
+      .includes('registrado'),
+    'El error de correo ya registrado debe traducirse'
+  );
+
+  // Tema: validación y resolución
+  assert.strictEqual(isValidTheme('dark'), true);
+  assert.strictEqual(isValidTheme('midnight'), false, 'Un tema desconocido debe rechazarse');
+  assert.strictEqual(resolveEffectiveTheme('system', true), 'dark');
+  assert.strictEqual(resolveEffectiveTheme('system', false), 'light');
+  assert.strictEqual(resolveEffectiveTheme('dark', false), 'dark');
+  assert.strictEqual(resolveTheme({ user_metadata: { theme: 'dark' } }), 'dark');
+  assert.strictEqual(resolveTheme({ user_metadata: {} }), 'light');
+
+  console.log('✓ Prueba 11 superada: Foto de perfil, cambio de correo y tema');
 }
 
 console.log('--- TODAS LAS PRUEBAS UNITARIAS PASARON EXITOSAMENTE ---');

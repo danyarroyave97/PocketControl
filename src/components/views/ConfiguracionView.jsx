@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { authService } from '../../services/authService.js';
 import { formatCOP } from '../../utils/formatters.js';
 import {
@@ -7,9 +7,13 @@ import {
   resolveAvatar,
 } from '../../utils/profile.js';
 import { HOME_VIEWS, DEFAULT_HOME_VIEW } from '../../utils/preferences.js';
+import { THEMES, DEFAULT_THEME } from '../../utils/theme.js';
+import { validateAvatarFile } from '../../utils/avatar.js';
 import {
   validateNewPassword,
   passwordUpdateErrorMessage,
+  validateEmailChange,
+  emailUpdateErrorMessage,
 } from '../../utils/authFlow.js';
 import UserAvatar, { AVATAR_ICONS, avatarIconStyle } from '../UserAvatar.jsx';
 import ConfirmDialog from '../ConfirmDialog.jsx';
@@ -79,10 +83,16 @@ export default function ConfiguracionView({
   isDemo = false,
   profileName = '',
   avatarIcon = '',
+  avatarUrl = '',
+  hasUploadedAvatar = false,
+  theme = DEFAULT_THEME,
   homeView = DEFAULT_HOME_VIEW,
   monthCount = 0,
   historyCount = 0,
   onSaveProfile,
+  onUploadAvatar,
+  onRemoveAvatar,
+  onSaveTheme,
   onSaveHomeView,
   onResetMonth,
   onResetAll,
@@ -98,6 +108,22 @@ export default function ConfiguracionView({
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileMessage, setProfileMessage] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+  const [avatarMessage, setAvatarMessage] = useState('');
+  const avatarInputRef = useRef(null);
+
+  // Correo electrónico
+  const [emailDraft, setEmailDraft] = useState(user?.email || '');
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+
+  // Preferencias: tema
+  const [themeDraft, setThemeDraft] = useState(theme || DEFAULT_THEME);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeError, setThemeError] = useState('');
+  const [themeMessage, setThemeMessage] = useState('');
 
   // Preferencias: vista inicial
   const [homeViewDraft, setHomeViewDraft] = useState(homeView || DEFAULT_HOME_VIEW);
@@ -133,6 +159,16 @@ export default function ConfiguracionView({
     setHomeViewDraft(homeView || DEFAULT_HOME_VIEW);
   }, [homeView]);
 
+  useEffect(() => {
+    setThemeDraft(theme || DEFAULT_THEME);
+  }, [theme]);
+
+  useEffect(() => {
+    setEmailDraft(user?.email || '');
+    setEmailError('');
+    setEmailMessage('');
+  }, [user?.email]);
+
   const monthLabel = useMemo(
     () =>
       new Intl.DateTimeFormat('es-CO', {
@@ -147,11 +183,11 @@ export default function ConfiguracionView({
   const hasAccountPhoto = useMemo(
     () =>
       resolveAvatar({
-        avatarUrl: metadata.avatar_url || metadata.picture || '',
+        avatarUrl: avatarUrl || metadata.avatar_url || metadata.picture || '',
         displayName: name,
         email,
       }).type === 'photo',
-    [metadata.avatar_url, metadata.picture, name, email]
+    [avatarUrl, metadata.avatar_url, metadata.picture, name, email]
   );
   const isEmailVerified = Boolean(user?.email_confirmed_at || user?.confirmed_at);
   const provider = user?.app_metadata?.provider || 'email';
@@ -209,6 +245,84 @@ export default function ConfiguracionView({
   const chooseIcon = (iconId) => {
     setIcon(iconId);
     setProfileMessage('');
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setAvatarError('');
+    setAvatarMessage('');
+    const validation = validateAvatarFile(file);
+    if (!validation.isValid) {
+      setAvatarError(validation.error);
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      await onUploadAvatar?.(file);
+      setAvatarError('');
+      setAvatarMessage('Tu foto de perfil se actualizó correctamente.');
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al subir la foto:', err?.message || err);
+      setAvatarError(err?.message || 'No pudimos guardar la foto. Inténtalo de nuevo.');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarError('');
+    setAvatarMessage('');
+    setAvatarBusy(true);
+    try {
+      await onRemoveAvatar?.();
+      setAvatarMessage('La foto de perfil se eliminó.');
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al quitar la foto:', err?.message || err);
+      setAvatarError(err?.message || 'No pudimos quitar la foto. Inténtalo de nuevo.');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleChangeEmail = async () => {
+    setEmailError('');
+    setEmailMessage('');
+    const validation = validateEmailChange(email, emailDraft);
+    if (!validation.isValid) {
+      setEmailError(validation.error);
+      return;
+    }
+    setChangingEmail(true);
+    try {
+      await authService.updateEmail(validation.value);
+      setEmailDraft(validation.value);
+      setEmailMessage(
+        'Te enviamos un enlace de confirmación al nuevo correo. Revisa tu bandeja de entrada (y spam) para completar el cambio.'
+      );
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al cambiar el correo:', err?.message || err);
+      setEmailError(emailUpdateErrorMessage(err));
+    } finally {
+      setChangingEmail(false);
+    }
+  };
+
+  const handleSaveTheme = async () => {
+    setThemeError('');
+    setThemeMessage('');
+    if (!themeDraft || themeDraft === theme) return;
+    setSavingTheme(true);
+    try {
+      await onSaveTheme?.(themeDraft);
+      setThemeMessage('El tema se guardó correctamente.');
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al guardar el tema:', err?.message || err);
+      setThemeError(err?.message || 'No pudimos guardar el tema. Inténtalo de nuevo.');
+    } finally {
+      setSavingTheme(false);
+    }
   };
 
   const handleSaveHomeView = async () => {
@@ -411,47 +525,107 @@ export default function ConfiguracionView({
           )}
 
           {/* Avatar */}
-          <div className="rounded-2xl border border-surface-container-high bg-surface-container-low/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <UserAvatar
-              user={user}
-              name={name}
-              chosenIcon={icon}
-              size="xl"
-              className="mx-auto sm:mx-0"
-            />
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-sm sm:text-base font-extrabold text-on-surface truncate">
-                {name || 'Tu nombre'}
-              </p>
-              <p className="text-xs sm:text-sm text-on-surface-variant leading-snug">
-                {hasAccountPhoto && !icon
-                  ? 'Se muestra la foto de tu cuenta. Puedes cambiarla por un ícono cuando quieras.'
-                  : 'Tu imagen aparece en el encabezado y en el menú de la app.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
-              {hasAccountPhoto && icon && (
+          <div className="rounded-2xl border border-surface-container-high bg-surface-container-low/60 p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <UserAvatar
+                user={user}
+                name={name}
+                chosenIcon={icon}
+                avatarUrl={avatarUrl}
+                size="xl"
+                className="mx-auto sm:mx-0"
+              />
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <p className="text-sm sm:text-base font-extrabold text-on-surface truncate">
+                  {name || 'Tu nombre'}
+                </p>
+                <p className="text-xs sm:text-sm text-on-surface-variant leading-snug">
+                  {hasUploadedAvatar
+                    ? 'Tu foto se guarda en tu cuenta y aparece en el encabezado y en el menú.'
+                    : hasAccountPhoto && !icon
+                      ? 'Se muestra la foto de tu cuenta. Puedes cambiarla por un ícono o subir tu propia foto.'
+                      : 'Tu imagen aparece en el encabezado y en el menú de la app.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+                {hasAccountPhoto && icon && (
+                  <button
+                    type="button"
+                    onClick={() => chooseIcon('')}
+                    className="flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 transition-colors"
+                    title="Quitar el ícono y volver a la foto"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">undo</span>
+                    Volver a mi foto
+                  </button>
+                )}
+                <input
+                  ref={avatarInputRef}
+                  id="config-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={handleAvatarChange}
+                  disabled={avatarBusy}
+                />
                 <button
                   type="button"
-                  onClick={() => chooseIcon('')}
-                  className="flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 transition-colors"
-                  title="Quitar el ícono y volver a la foto de tu cuenta"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarBusy}
+                  className="flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-container text-white px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="material-symbols-outlined text-[18px]">undo</span>
-                  Volver a mi foto
+                  <span className={`material-symbols-outlined text-[18px] ${avatarBusy ? 'animate-spin' : ''}`}>
+                    {avatarBusy ? 'progress_activity' : 'photo_camera'}
+                  </span>
+                  {avatarBusy ? 'Guardando...' : hasUploadedAvatar ? 'Cambiar foto' : 'Subir foto'}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowIconPicker((open) => !open)}
-                aria-expanded={showIconPicker}
-                aria-controls="config-icon-picker"
-                className="flex items-center gap-1.5 rounded-xl border border-surface-container-high bg-white px-3 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-low transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]">interests</span>
-                Elegir un ícono
-              </button>
+                {hasUploadedAvatar && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    disabled={avatarBusy}
+                    className="flex items-center gap-1.5 rounded-xl border border-surface-container-high bg-white px-3 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                    Quitar foto
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowIconPicker((open) => !open)}
+                  aria-expanded={showIconPicker}
+                  aria-controls="config-icon-picker"
+                  className="flex items-center gap-1.5 rounded-xl border border-surface-container-high bg-white px-3 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-low transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">interests</span>
+                  Elegir un ícono
+                </button>
+              </div>
             </div>
+            <p className="text-[11px] text-on-surface-variant text-center sm:text-left">
+              {isDemo
+                ? 'En la demo la foto se guarda solo en esta pestaña. JPG, PNG o WebP · máximo 2 MB.'
+                : 'JPG, PNG o WebP · máximo 2 MB. La foto se optimiza en tu navegador antes de subirla.'}
+            </p>
+            {avatarError && (
+              <div
+                role="alert"
+                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">error</span>
+                <span>{avatarError}</span>
+              </div>
+            )}
+            {avatarMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">check_circle</span>
+                <span>{avatarMessage}</span>
+              </div>
+            )}
           </div>
 
           {showIconPicker && (
@@ -549,17 +723,65 @@ export default function ConfiguracionView({
                   <input
                     id="config-email"
                     type="email"
-                    value={isDemo ? 'Modo invitado (sin correo)' : email}
-                    readOnly
+                    autoComplete="email"
+                    value={isDemo ? 'Modo invitado (sin correo)' : emailDraft}
+                    readOnly={isDemo}
+                    onChange={(event) => {
+                      if (isDemo) return;
+                      setEmailDraft(event.target.value);
+                      setEmailError('');
+                      setEmailMessage('');
+                    }}
                     aria-describedby="config-email-help"
-                    className="w-full h-12 pl-10 pr-3.5 bg-surface-container-low/60 rounded-2xl text-sm font-semibold text-on-surface-variant border border-transparent cursor-default"
+                    aria-invalid={Boolean(emailError)}
+                    className={`w-full h-12 pl-10 pr-3.5 bg-surface-container-low rounded-2xl text-sm font-semibold border border-transparent transition-all ${
+                      isDemo
+                        ? 'text-on-surface-variant cursor-default'
+                        : 'text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white focus:border-primary/40'
+                    }`}
                   />
                 </div>
                 <p id="config-email-help" className="text-[11px] text-on-surface-variant">
                   {isDemo
                     ? 'La demo no crea cuentas ni pide correo.'
-                    : 'Por seguridad, el correo no se cambia desde aquí.'}
+                    : 'Al cambiarlo, Supabase te enviará un enlace de confirmación.'}
                 </p>
+                {!isDemo && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleChangeEmail}
+                        disabled={changingEmail}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <span className={`material-symbols-outlined text-[18px] ${changingEmail ? 'animate-spin' : ''}`}>
+                          {changingEmail ? 'progress_activity' : 'mail_lock'}
+                        </span>
+                        {changingEmail ? 'Enviando...' : 'Cambiar correo'}
+                      </button>
+                    </div>
+                    {emailError && (
+                      <div
+                        role="alert"
+                        className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start gap-2"
+                      >
+                        <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">error</span>
+                        <span>{emailError}</span>
+                      </div>
+                    )}
+                    {emailMessage && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-start gap-2"
+                      >
+                        <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">mark_email_read</span>
+                        <span>{emailMessage}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -781,6 +1003,105 @@ export default function ConfiguracionView({
                 )}
                 <span>{savingHomeView ? 'Guardando...' : 'Guardar vista inicial'}</span>
               </button>
+            </div>
+
+            <div className="border-t border-surface-container pt-5 flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">dark_mode</span>
+                </span>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                    Tema
+                  </h3>
+                  <p className="text-xs sm:text-sm text-on-surface-variant">
+                    Elige cómo se ve PocketControl. «Sistema» sigue la configuración de tu dispositivo.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                role="radiogroup"
+                aria-label="Tema de la aplicación"
+              >
+                {THEMES.map((option) => {
+                  const selected = themeDraft === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setThemeDraft(option.id);
+                        setThemeError('');
+                        setThemeMessage('');
+                      }}
+                      className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1.5 transition-all ${
+                        selected
+                          ? 'border-primary bg-emerald-50/70 shadow-sm'
+                          : 'border-surface-container-high bg-surface-container-low/50 hover:border-emerald-300'
+                      }`}
+                    >
+                      <span
+                        className={`material-symbols-outlined text-[22px] ${
+                          selected ? 'text-primary' : 'text-on-surface-variant'
+                        }`}
+                      >
+                        {option.icon}
+                      </span>
+                      <span
+                        className={`text-xs sm:text-sm font-bold leading-tight ${
+                          selected ? 'text-primary' : 'text-on-surface'
+                        }`}
+                      >
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] text-on-surface-variant leading-snug">
+                        {option.description}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {themeError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">error</span>
+                  <span>{themeError}</span>
+                </div>
+              )}
+
+              {themeMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">check_circle</span>
+                  <span>{themeMessage}</span>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveTheme}
+                  disabled={savingTheme || themeDraft === theme}
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {savingTheme ? (
+                    <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                  ) : (
+                    <span className="material-symbols-outlined text-[18px]">save</span>
+                  )}
+                  <span>{savingTheme ? 'Guardando...' : 'Guardar tema'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>

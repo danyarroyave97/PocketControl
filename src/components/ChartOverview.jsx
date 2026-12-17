@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -25,6 +25,21 @@ ChartJS.register(
 );
 
 export default function ChartOverview({ totalIncome, totalExpense, categoryExpenses }) {
+  // Detecta la clase `dark` del <html> para ajustar textos, grillas y bordes del canvas.
+  const [isDark, setIsDark] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() =>
+      setIsDark(root.classList.contains('dark'))
+    );
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const textColor = isDark ? '#cbd5e1' : '#3e4943';
+  const gridColor = isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.15)';
   const hasIncomeOrExpense = totalIncome > 0 || totalExpense > 0;
   const totalCategories =
     categoryExpenses.fijo +
@@ -61,11 +76,17 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
       },
     },
     scales: {
+      x: {
+        ticks: { color: textColor },
+        grid: { color: gridColor },
+      },
       y: {
         beginAtZero: true,
         ticks: {
+          color: textColor,
           callback: (value) => formatCOP(value),
         },
+        grid: { color: gridColor },
       },
     },
   };
@@ -84,7 +105,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
         ],
         backgroundColor: ['#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444', '#14B8A6'],
         borderWidth: 2,
-        borderColor: '#FFFFFF',
+        borderColor: isDark ? '#111A2E' : '#FFFFFF',
       },
     ],
   };
@@ -96,6 +117,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
       legend: {
         position: 'bottom',
         labels: {
+          color: textColor,
           boxWidth: 12,
           font: { size: 12 },
         },

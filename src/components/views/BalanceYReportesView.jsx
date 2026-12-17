@@ -56,8 +56,8 @@ export default function BalanceYReportesView({
     },
     {
       id: 'hormiga',
-      title: '4) Hormiga (Antojos y Salidas)',
-      desc: 'Cafecito, salidas, compras menores y pequeños gustos',
+      title: '4) Hormiga (Antojos y Compras Menores)',
+      desc: 'Cafecito, snacks, compras menores y pequeños gustos',
       amount: categoryExpenses.hormiga,
       percentage: getCatPercentage(categoryExpenses.hormiga),
       colorBg: 'bg-secondary-container',

@@ -262,6 +262,7 @@ de acceso. No crear políticas permisivas para `anon`.
 | `0008_income_categories_reactivation.sql` | Reactiva categorías opcionales en ingresos (`nomina`, `ocasional`, `negocio`, `rendimiento`, `otro`): amplía `transactions_category_values_check` y el trigger. |
 | `0009_transaction_categories.sql` | Normaliza las categorías en `public.transaction_categories`, añade `transactions.category_id`, actualiza el trigger y la RLS de lectura del catálogo. |
 | `0010_ocio_category.sql` | Agrega la categoría de gasto `ocio` (ID `10`), amplía la restricción de códigos y actualiza el mensaje del trigger. |
+| `0011_avatars_storage.sql` | Crea el bucket privado `avatars` (2 MB, JPG/PNG/WebP) y políticas RLS para que cada usuario autenticado solo gestione su propia foto. |
 
 `0006` normaliza a `null` cualquier categoría de ingreso existente antes de
 reaplicar la restricción estricta. Si detecta gastos antiguos sin categoría
@@ -342,9 +343,18 @@ preferir agregación en SQL.
 
 ## 9. Storage
 
-No se requiere Supabase Storage en el MVP. No crear buckets hasta que
-exista un requisito aprobado (por ejemplo, adjuntar comprobantes), junto
-con reglas de privacidad, tamaño y retención.
+El único uso aprobado de Supabase Storage son las fotos de perfil en el
+bucket privado `avatars` (migración `0011_avatars_storage.sql`):
+
+-   Ruta fija por usuario: `<auth.uid()>/avatar.webp`.
+-   Límites replicados en el servidor: 2 MB y tipos JPG, PNG o WebP.
+-   Políticas RLS en `storage.objects` limitan lectura, subida, reemplazo
+  y borrado a la carpeta del propio usuario autenticado.
+-   La app comprime y redimensiona en el navegador antes de subir, y
+  muestra la foto con URL firmada temporal (bucket privado).
+
+No crear otros buckets ni almacenar comprobantes sin aprobación y reglas
+de privacidad, tamaño y retención.
 
 ## 10. Migraciones y cambios
 

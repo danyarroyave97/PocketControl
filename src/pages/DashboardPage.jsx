@@ -1,7 +1,20 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { transactionService } from '../services/transactionService.js';
 import { authService } from '../services/authService.js';
+import { avatarService } from '../services/avatarService.js';
 import { resolveDisplayName } from '../utils/profile.js';
+import {
+  validateAvatarFile,
+  compressAvatar,
+  blobToDataUrl,
+} from '../utils/avatar.js';
+import {
+  DEFAULT_THEME,
+  isValidTheme,
+  resolveTheme,
+  resolveEffectiveTheme,
+  applyTheme,
+} from '../utils/theme.js';
 import {
   DEFAULT_HOME_VIEW,
   isValidHomeView,
@@ -22,6 +35,11 @@ import {
   nextDemoId,
   loadDemoHomeView,
   saveDemoHomeView,
+  loadDemoAvatar,
+  saveDemoAvatar,
+  clearDemoAvatar,
+  loadDemoTheme,
+  saveDemoTheme,
 } from '../services/demoService.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Header from '../components/Header.jsx';
@@ -53,6 +71,24 @@ export default function DashboardPage({
   const [profileName, setProfileName] = useState(() => resolveDisplayName(user));
   const [avatarIcon, setAvatarIcon] = useState(
     () => user?.user_metadata?.avatar_icon || ''
+  );
+  const [avatarUrl, setAvatarUrl] = useState(() => (isDemo ? loadDemoAvatar() : ''));
+  const [hasUploadedAvatar, setHasUploadedAvatar] = useState(() =>
+    Boolean(isDemo ? loadDemoAvatar() : user?.user_metadata?.avatar_path)
+  );
+  // Tema de apariencia: metadatos de la cuenta o localStorage en la demo.
+  const [theme, setTheme] = useState(() => {
+    if (isDemo) {
+      const saved = loadDemoTheme();
+      return isValidTheme(saved) ? saved : DEFAULT_THEME;
+    }
+    return resolveTheme(user);
+  });
+  const [prefersDark, setPrefersDark] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
   );
   // En la demo los movimientos viven en el navegador; nunca en Supabase.
   const [transactions, setTransactions] = useState(() =>
@@ -102,6 +138,45 @@ export default function DashboardPage({
   useEffect(() => {
     fetchTransactions();
   }, [fetchTransactions]);
+
+  // Carga la URL firmada de la foto de perfil guardada en Supabase Storage.
+  const avatarPath = !isDemo ? user?.user_metadata?.avatar_path || '' : '';
+  useEffect(() => {
+    if (isDemo || !avatarPath) return undefined;
+    let cancelled = false;
+    avatarService
+      .getSignedUrl(avatarPath)
+      .then((url) => {
+        if (cancelled) return;
+        setAvatarUrl(url);
+        setHasUploadedAvatar(Boolean(url));
+      })
+      .catch((err) => {
+        console.error('[DashboardPage] Error al cargar la foto de perfil:', err?.message || err);
+        if (!cancelled) {
+          setAvatarUrl('');
+          setHasUploadedAvatar(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDemo, avatarPath]);
+
+  // Aplica el tema elegido (claro, oscuro o sistema) a toda la app.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (event) => setPrefersDark(event.matches);
+    media.addEventListener?.('change', handleChange);
+    return () => media.removeEventListener?.('change', handleChange);
+  }, []);
+
+  const effectiveTheme = resolveEffectiveTheme(theme, prefersDark);
+  useEffect(() => {
+    applyTheme(effectiveTheme);
+  }, [effectiveTheme]);
+  useEffect(() => () => applyTheme('light'), []);
 
   // Periodo activo del panel: mes calendario actual (REQUISITOS.md §9).
   const currentMonthRange = useMemo(() => getCurrentMonthRange(), []);
@@ -245,6 +320,60 @@ export default function DashboardPage({
     showToast('Datos del perfil actualizados');
   };
 
+  // Sube o quita la foto de perfil (Supabase Storage o solo demo local).
+  const handleUploadAvatar = async (file) => {
+    const validation = validateAvatarFile(file);
+    if (!validation.isValid) {
+      throw new Error(validation.error);
+    }
+
+    if (isDemo) {
+      const blob = await compressAvatar(file);
+      const dataUrl = await blobToDataUrl(blob);
+      if (!saveDemoAvatar(dataUrl)) {
+        throw new Error('No pudimos guardar la foto en este navegador.');
+      }
+      setAvatarUrl(dataUrl);
+      setHasUploadedAvatar(true);
+      setAvatarIcon('');
+      showToast('Foto de la demo actualizada');
+      return;
+    }
+
+    const result = await avatarService.upload(user.id, file);
+    setAvatarUrl(result.signedUrl);
+    setHasUploadedAvatar(true);
+    setAvatarIcon('');
+    showToast('Foto de perfil actualizada');
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (isDemo) {
+      clearDemoAvatar();
+    } else {
+      await avatarService.remove(user.id);
+    }
+    setAvatarUrl('');
+    setHasUploadedAvatar(false);
+    showToast('Foto de perfil eliminada');
+  };
+
+  // Guarda el tema de apariencia en los metadatos o en la demo.
+  const handleSaveTheme = async (nextTheme) => {
+    if (!isValidTheme(nextTheme)) {
+      throw new Error('Tema inválido.');
+    }
+    if (isDemo) {
+      saveDemoTheme(nextTheme);
+      setTheme(nextTheme);
+      showToast('Tema de la demo actualizado');
+      return;
+    }
+    await authService.updateProfile({ theme: nextTheme });
+    setTheme(nextTheme);
+    showToast('Tema actualizado');
+  };
+
   // Guarda la vista con la que se abrirá la app en el próximo ingreso.
   const handleSaveHomeView = async (viewId) => {
     if (!isValidHomeView(viewId)) {
@@ -370,6 +499,7 @@ export default function DashboardPage({
         user={user}
         profileName={profileName}
         avatarIcon={avatarIcon}
+        avatarUrl={avatarUrl}
         onOpenSettings={handleOpenSettings}
         onSignOut={isDemo ? onExitDemo : onSignOut}
         isOpenMobile={isMobileMenuOpen}
@@ -384,6 +514,7 @@ export default function DashboardPage({
         user={user}
         profileName={profileName}
         avatarIcon={avatarIcon}
+        avatarUrl={avatarUrl}
       />
 
       {/* Contenido Principal según la vista activa */}
@@ -509,10 +640,16 @@ export default function DashboardPage({
                 isDemo={isDemo}
                 profileName={profileName}
                 avatarIcon={avatarIcon}
+                avatarUrl={avatarUrl}
+                hasUploadedAvatar={hasUploadedAvatar}
+                theme={theme}
                 homeView={homeView}
                 monthCount={periodTransactions.length}
                 historyCount={transactions.length}
                 onSaveProfile={handleSaveProfile}
+                onUploadAvatar={handleUploadAvatar}
+                onRemoveAvatar={handleRemoveAvatar}
+                onSaveTheme={handleSaveTheme}
                 onSaveHomeView={handleSaveHomeView}
                 onResetMonth={handleResetMonth}
                 onResetAll={handleResetAll}

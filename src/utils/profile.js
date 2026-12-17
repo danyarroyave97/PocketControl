@@ -57,10 +57,10 @@ export function resolveAvatar({
     return { type: 'icon', value: icon };
   }
 
-  const photo =
-    typeof avatarUrl === 'string' && /^https?:\/\//i.test(avatarUrl.trim())
-      ? avatarUrl.trim()
-      : '';
+  const rawPhoto = typeof avatarUrl === 'string' ? avatarUrl.trim() : '';
+  const photo = /^(https?:\/\/|data:image\/(?:webp|jpeg|png);base64,)/i.test(rawPhoto)
+    ? rawPhoto
+    : '';
   if (photo) {
     return { type: 'photo', value: photo };
   }

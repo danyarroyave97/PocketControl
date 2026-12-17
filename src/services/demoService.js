@@ -13,9 +13,13 @@
  * - Los datos reales del usuario nunca se mezclan: la demo no usa Supabase.
  */
 
+import { isValidTheme } from '../utils/theme.js';
+
 const TRANSACTIONS_KEY = 'pocketcontrol:demo-transactions:v1';
 const MODE_KEY = 'pocketcontrol:demo-mode:v1';
 const HOME_VIEW_KEY = 'pocketcontrol:demo-home-view:v1';
+const AVATAR_KEY = 'pocketcontrol:demo-avatar:v1';
+const THEME_KEY = 'pocketcontrol:demo-theme:v1';
 
 /** Límite defensivo: la demo no puede crecer sin control en el navegador. */
 const MAX_DEMO_TRANSACTIONS = 300;
@@ -229,5 +233,61 @@ export function saveDemoHomeView(viewId) {
     }
   } catch {
     // Sin sessionStorage la preferencia sigue en memoria mientras dure la vista.
+  }
+}
+
+/** Foto de perfil de la demo (data URL local, solo en esta pestaña). */
+export function loadDemoAvatar() {
+  const storage = getStorage('session');
+  if (!storage) return '';
+  try {
+    const value = storage.getItem(AVATAR_KEY) || '';
+    return /^data:image\/(webp|jpeg|png);base64,/i.test(value) ? value : '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveDemoAvatar(dataUrl) {
+  const storage = getStorage('session');
+  if (!storage) return false;
+  if (!/^data:image\/(webp|jpeg|png);base64,/i.test(String(dataUrl || ''))) return false;
+  try {
+    storage.setItem(AVATAR_KEY, dataUrl);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearDemoAvatar() {
+  const storage = getStorage('session');
+  if (!storage) return;
+  try {
+    storage.removeItem(AVATAR_KEY);
+  } catch {
+    // Sin almacenamiento la foto solo vivía en memoria.
+  }
+}
+
+/** Tema de la demo guardado en este navegador (localStorage). */
+export function loadDemoTheme() {
+  const storage = getStorage('local');
+  if (!storage) return '';
+  try {
+    const value = storage.getItem(THEME_KEY) || '';
+    return isValidTheme(value) ? value : '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveDemoTheme(theme) {
+  const storage = getStorage('local');
+  if (!storage || !isValidTheme(theme)) return;
+  try {
+    storage.setItem(THEME_KEY, theme);
+  } catch {
+    // Sin localStorage el tema sigue en memoria durante la sesión.
   }
 }

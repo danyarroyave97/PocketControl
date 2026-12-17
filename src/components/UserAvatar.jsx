@@ -51,12 +51,13 @@ export default function UserAvatar({
   user,
   name = '',
   chosenIcon = '',
+  avatarUrl = '',
   size = 'md',
   className = '',
 }) {
   const metadata = user?.user_metadata || {};
   const resolved = resolveAvatar({
-    avatarUrl: metadata.avatar_url || metadata.picture || '',
+    avatarUrl: avatarUrl || metadata.avatar_url || metadata.picture || '',
     chosenIcon,
     displayName: name || metadata.full_name || metadata.name || '',
     email: user?.email || '',

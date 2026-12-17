@@ -41,10 +41,11 @@ Es ideal para presentar la app a reclutadores o clientes sin mostrar informació
 - Aislamiento de datos por usuario mediante Row Level Security (RLS).
 - Diseño responsive para móvil, tablet y escritorio.
 - Modo invitado de demostración con datos de ejemplo guardados solo en el navegador.
-- Configuración y perfil con nombre editable, avatar (foto de la cuenta o ícono),
-  información de moneda y formato, pestaña de Interfaz con vista inicial
-  preferida, cambio de contraseña, cierre de sesión y cierre de sesión en todos
-  los dispositivos.
+- Configuración y perfil con nombre editable, avatar (foto propia en Supabase
+  Storage, foto de la cuenta o ícono), cambio de correo con confirmación por
+  Supabase, información de moneda y formato, pestaña de Interfaz con vista
+  inicial preferida y tema (Claro, Oscuro o Sistema), cambio de contraseña,
+  cierre de sesión y cierre de sesión en todos los dispositivos.
 - Gestión prudente del historial: reiniciar solo los movimientos del mes en
   curso o borrar todo el historial completo con confirmaciones explícitas.
 - Favicon propio de PocketControl en la pestaña del navegador.

@@ -9,6 +9,7 @@ export default function Sidebar({
   user,
   profileName = '',
   avatarIcon = '',
+  avatarUrl = '',
   onSignOut,
   isOpenMobile,
   onCloseMobile,
@@ -137,7 +138,7 @@ export default function Sidebar({
             aria-label="Abrir configuración y perfil"
             title="Configuración y perfil"
           >
-            <UserAvatar user={user} name={userName} chosenIcon={avatarIcon} size="md" />
+            <UserAvatar user={user} name={userName} chosenIcon={avatarIcon} avatarUrl={avatarUrl} size="md" />
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-bold text-on-surface truncate">
                 {userName}

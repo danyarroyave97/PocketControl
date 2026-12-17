@@ -9,6 +9,7 @@ export default function Header({
   user,
   profileName = '',
   avatarIcon = '',
+  avatarUrl = '',
 }) {
   const now = new Date();
   const currentMonthName = new Intl.DateTimeFormat('es-CO', {
@@ -88,6 +89,7 @@ export default function Header({
             user={user}
             name={profileName}
             chosenIcon={avatarIcon}
+            avatarUrl={avatarUrl}
             size="sm"
             className="sm:w-10 sm:h-10 sm:text-sm"
           />

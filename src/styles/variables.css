@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   /* Paleta requerida en DESIGN.md */
   --color-primary: #10B981;
   --color-primary-hover: #059669;
@@ -14,10 +14,59 @@
   --color-danger-surface: #FEE2E2;
   --color-primary-surface: #D1FAE5;
 
-  /* Tipografía */
+  /* Tokens de Tailwind en formato R G B (permiten opacidades /10, /20...) */
+  --tw-primary: 0 93 66;
+  --tw-primary-container: 4 120 87;
+  --tw-on-primary: 255 255 255;
+  --tw-surface: 250 248 255;
+  --tw-background: 250 248 255;
+  --tw-surface-bright: 250 248 255;
+  --tw-surface-container-lowest: 255 255 255;
+  --tw-surface-container-low: 242 243 255;
+  --tw-surface-container: 234 237 255;
+  --tw-surface-container-high: 226 231 255;
+  --tw-surface-container-highest: 218 226 253;
+  --tw-surface-dim: 210 217 244;
+  --tw-surface-variant: 218 226 253;
+  --tw-surface-tint: 0 108 78;
+  --tw-on-surface: 19 27 46;
+  --tw-on-surface-variant: 62 73 67;
+  --tw-on-background: 19 27 46;
+  --tw-outline: 110 122 115;
+  --tw-outline-variant: 189 201 193;
+  --tw-secondary: 184 9 56;
+  --tw-secondary-container: 219 46 78;
+  --tw-on-secondary: 255 255 255;
+  --tw-on-secondary-container: 255 251 255;
+  --tw-secondary-fixed: 255 218 219;
+  --tw-secondary-fixed-dim: 255 178 183;
+  --tw-on-secondary-fixed: 64 0 13;
+  --tw-on-secondary-fixed-variant: 146 0 41;
+  --tw-tertiary: 0 86 131;
+  --tw-tertiary-container: 0 111 168;
+  --tw-on-tertiary: 255 255 255;
+  --tw-on-tertiary-container: 219 236 255;
+  --tw-tertiary-fixed: 204 229 255;
+  --tw-tertiary-fixed-dim: 147 204 255;
+  --tw-on-tertiary-fixed: 0 29 49;
+  --tw-on-tertiary-fixed-variant: 0 75 115;
+  --tw-error: 186 26 26;
+  --tw-error-container: 255 218 214;
+  --tw-on-error: 255 255 255;
+  --tw-on-error-container: 147 0 10;
+  --tw-primary-fixed: 151 245 204;
+  --tw-primary-fixed-dim: 123 216 177;
+  --tw-on-primary-fixed: 0 33 21;
+  --tw-on-primary-fixed-variant: 0 81 58;
+  --tw-on-primary-container: 159 253 211;
+  --tw-inverse-surface: 40 48 68;
+  --tw-inverse-on-surface: 238 240 255;
+  --tw-inverse-primary: 123 216 177;
+
+  /* TipografÃ­a */
   --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Espaciado múltiplo de 4px */
+  /* Espaciado mÃºltiplo de 4px */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -38,10 +87,56 @@
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
 
-  /* Transición */
+  /* TransiciÃ³n */
   --transition-fast: 0.15s ease;
   --transition-normal: 0.25s ease;
 
   /* Contenedor */
   --max-width: 1200px;
+}
+/* ===== Tema oscuro · Grafito neutro ===== */
+.dark {
+  color-scheme: dark;
+  --tw-primary: 52 211 153;
+  --tw-primary-container: 16 185 129;
+  --tw-on-primary: 4 20 13;
+  --tw-surface: 18 18 20;
+  --tw-background: 18 18 20;
+  --tw-surface-bright: 28 28 31;
+  --tw-surface-container-lowest: 26 26 29;
+  --tw-surface-container-low: 32 32 36;
+  --tw-surface-container: 40 40 45;
+  --tw-surface-container-high: 52 52 58;
+  --tw-surface-container-highest: 66 66 73;
+  --tw-surface-dim: 10 10 12;
+  --tw-surface-variant: 45 45 50;
+  --tw-surface-tint: 52 211 153;
+  --tw-on-surface: 240 240 243;
+  --tw-on-surface-variant: 176 176 186;
+  --tw-on-background: 240 240 243;
+  --tw-outline: 150 150 160;
+  --tw-outline-variant: 70 70 78;
+  --tw-secondary: 190 18 60;
+  --tw-secondary-container: 159 18 57;
+  --tw-error: 248 113 113;
+  --tw-error-container: 127 29 29;
+  --tw-on-error-container: 254 226 226;
+  --tw-inverse-surface: 240 240 243;
+  --tw-inverse-on-surface: 26 26 29;
+  --tw-inverse-primary: 0 93 66;
+
+  /* Variables usadas por CSS Modules */
+  --color-primary: rgb(var(--tw-primary));
+  --color-primary-hover: rgb(var(--tw-primary-container));
+  --color-danger: rgb(var(--tw-error));
+  --color-danger-hover: #ef4444;
+  --color-background: rgb(var(--tw-background));
+  --color-surface: rgb(var(--tw-surface-container-lowest));
+  --color-text: rgb(var(--tw-on-surface));
+  --color-muted: rgb(var(--tw-on-surface-variant));
+  --color-border: rgb(var(--tw-surface-container-high));
+  --color-warning: #fbbf24;
+  --color-warning-surface: #3b2f12;
+  --color-danger-surface: #3f1d1d;
+  --color-primary-surface: #123a2c;
 }

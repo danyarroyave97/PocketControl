@@ -50,13 +50,16 @@ usuario autenticado es propietario de sus datos.
     movimientos de ejemplo guardados solo en el navegador, sin consultar
     ni escribir en Supabase, con aviso visible y salida explícita.
 -   Configuración y perfil desde el avatar del encabezado o del menú
-    lateral: nombre visible editable, correo de solo lectura, avatar con
-    prioridad a la foto de la cuenta y opción de elegir un ícono (con
-    reversión a la foto), información de moneda y formato, pestaña
+    lateral: nombre visible editable, foto de perfil propia en Supabase
+    Storage (bucket privado, máximo 2 MB, optimizada en el navegador y
+    reemplazable o eliminable), avatar con prioridad a la foto y opción de
+    elegir un ícono (con reversión a la foto), cambio de correo con
+    confirmación por Supabase, información de moneda y formato, pestaña
     independiente de Interfaz con la vista inicial preferida (`Mi Plata`,
-    `Ver Movimientos` o `Resumen del Mes`), cambio de contraseña, cierre de
-    sesión y cierre de sesión en todos los dispositivos. En el modo invitado los cambios son locales y se avisa
-    que no se guardan en Supabase.
+    `Ver Movimientos` o `Resumen del Mes`) y el tema (Claro, Oscuro o
+    Sistema), cambio de contraseña, cierre de sesión y cierre de sesión en
+    todos los dispositivos. En el modo invitado los cambios son locales y se
+    avisa que no se guardan en Supabase.
 -   Datos y movimientos en configuración: reiniciar solo los movimientos
     del mes en curso o borrar todo el historial de todos los meses, ambas
     con confirmación explícita; la cuenta y el perfil se conservan. En la
@@ -172,13 +175,17 @@ imponer las restricciones críticas.
     visible guardado se refleja en el encabezado, el saludo del panel y el
     menú lateral.
 -   El avatar respeta esta prioridad: ícono elegido por el usuario, foto
-    de la cuenta (Google o GitHub) e iniciales. Si hay foto y el usuario
-    elige un ícono, puede volver a su foto cuando quiera.
--   El correo de la cuenta es de solo lectura en la configuración y la
-    contraseña puede cambiarse con la sesión activa.
--   En el modo invitado, los ajustes de perfil son locales, se avisa que
-    no se guardan en Supabase y el cambio de contraseña no está
-    disponible.
+    de perfil propia o de la cuenta (Google o GitHub) e iniciales. Si hay
+    foto y el usuario elige un ícono, puede volver a su foto cuando quiera.
+-   La foto de perfil vive en un bucket privado con RLS por usuario; solo
+    se aceptan JPG, PNG o WebP de hasta 2 MB, se optimiza en el navegador
+    y se guarda una sola foto por usuario.
+-   El correo puede cambiarse desde la configuración con validación y
+    confirmación por Supabase; la contraseña puede cambiarse con la sesión
+    activa.
+-   En el modo invitado, los ajustes de perfil, la foto y el tema son
+    locales, se avisa que no se guardan en Supabase y el cambio de
+    contraseña no está disponible.
 -   La vista inicial elegida se aplica al abrir el panel y solo acepta
     `panel-principal`, `movimientos` o `balance-y-reportes`.
 -   Reiniciar el mes elimina únicamente los movimientos del mes calendario
