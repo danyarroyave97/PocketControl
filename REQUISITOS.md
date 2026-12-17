@@ -57,7 +57,8 @@ usuario autenticado es propietario de sus datos.
     confirmación por Supabase, información de moneda y formato, pestaña
     independiente de Interfaz con la vista inicial preferida (`Mi Plata`,
     `Ver Movimientos` o `Resumen del Mes`) y el tema (Claro, Oscuro o
-    Sistema), cambio de contraseña, cierre de sesión y cierre de sesión en
+    Sistema, con vista previa inmediata antes de guardar), cambio de
+    contraseña, cierre de sesión y cierre de sesión en
     todos los dispositivos. En el modo invitado los cambios son locales y se
     avisa que no se guardan en Supabase.
 -   Datos y movimientos en configuración: reiniciar solo los movimientos

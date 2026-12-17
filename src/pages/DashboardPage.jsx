@@ -84,6 +84,8 @@ export default function DashboardPage({
     }
     return resolveTheme(user);
   });
+  // Tema en vista previa mientras el usuario prueba una opción sin guardar.
+  const [themePreview, setThemePreview] = useState(null);
   const [prefersDark, setPrefersDark] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -172,7 +174,8 @@ export default function DashboardPage({
     return () => media.removeEventListener?.('change', handleChange);
   }, []);
 
-  const effectiveTheme = resolveEffectiveTheme(theme, prefersDark);
+  const activeTheme = isValidTheme(themePreview) ? themePreview : theme;
+  const effectiveTheme = resolveEffectiveTheme(activeTheme, prefersDark);
   useEffect(() => {
     applyTheme(effectiveTheme);
   }, [effectiveTheme]);
@@ -366,13 +369,20 @@ export default function DashboardPage({
     if (isDemo) {
       saveDemoTheme(nextTheme);
       setTheme(nextTheme);
+      setThemePreview(null);
       showToast('Tema de la demo actualizado');
       return;
     }
     await authService.updateProfile({ theme: nextTheme });
     setTheme(nextTheme);
+    setThemePreview(null);
     showToast('Tema actualizado');
   };
+
+  // Aplica un tema solo como vista previa; no se guarda hasta confirmar.
+  const handlePreviewTheme = useCallback((nextTheme) => {
+    setThemePreview(isValidTheme(nextTheme) ? nextTheme : null);
+  }, []);
 
   // Guarda la vista con la que se abrirá la app en el próximo ingreso.
   const handleSaveHomeView = async (viewId) => {
@@ -650,6 +660,7 @@ export default function DashboardPage({
                 onUploadAvatar={handleUploadAvatar}
                 onRemoveAvatar={handleRemoveAvatar}
                 onSaveTheme={handleSaveTheme}
+                onPreviewTheme={handlePreviewTheme}
                 onSaveHomeView={handleSaveHomeView}
                 onResetMonth={handleResetMonth}
                 onResetAll={handleResetAll}

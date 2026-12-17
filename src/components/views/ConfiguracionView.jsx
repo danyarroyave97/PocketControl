@@ -93,6 +93,7 @@ export default function ConfiguracionView({
   onUploadAvatar,
   onRemoveAvatar,
   onSaveTheme,
+  onPreviewTheme,
   onSaveHomeView,
   onResetMonth,
   onResetAll,
@@ -119,17 +120,12 @@ export default function ConfiguracionView({
   const [emailError, setEmailError] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
 
-  // Preferencias: tema
+  // Preferencias de interfaz: tema y vista inicial (un solo guardado)
   const [themeDraft, setThemeDraft] = useState(theme || DEFAULT_THEME);
-  const [savingTheme, setSavingTheme] = useState(false);
-  const [themeError, setThemeError] = useState('');
-  const [themeMessage, setThemeMessage] = useState('');
-
-  // Preferencias: vista inicial
   const [homeViewDraft, setHomeViewDraft] = useState(homeView || DEFAULT_HOME_VIEW);
-  const [savingHomeView, setSavingHomeView] = useState(false);
-  const [homeViewError, setHomeViewError] = useState('');
-  const [homeViewMessage, setHomeViewMessage] = useState('');
+  const [savingInterface, setSavingInterface] = useState(false);
+  const [interfaceError, setInterfaceError] = useState('');
+  const [interfaceMessage, setInterfaceMessage] = useState('');
 
   // Datos y movimientos: acciones destructivas
   const [confirmAction, setConfirmAction] = useState(null);
@@ -168,6 +164,38 @@ export default function ConfiguracionView({
     setEmailError('');
     setEmailMessage('');
   }, [user?.email]);
+
+  // Vista previa del tema mientras se está en la pestaña Interfaz:
+  // se aplica al instante y se revierte al salir si no se guardó.
+  const onPreviewThemeRef = useRef(onPreviewTheme);
+  useEffect(() => {
+    onPreviewThemeRef.current = onPreviewTheme;
+  }, [onPreviewTheme]);
+
+  useEffect(() => {
+    if (activeTab === 'interfaz') {
+      onPreviewThemeRef.current?.(themeDraft);
+    } else {
+      onPreviewThemeRef.current?.(null);
+    }
+  }, [activeTab, themeDraft]);
+
+  useEffect(
+    () => () => {
+      onPreviewThemeRef.current?.(null);
+    },
+    []
+  );
+
+  // Al salir de Interfaz se descartan los cambios no guardados.
+  useEffect(() => {
+    if (activeTab !== 'interfaz') {
+      setThemeDraft(theme || DEFAULT_THEME);
+      setHomeViewDraft(homeView || DEFAULT_HOME_VIEW);
+      setInterfaceError('');
+      setInterfaceMessage('');
+    }
+  }, [activeTab, theme, homeView]);
 
   const monthLabel = useMemo(
     () =>
@@ -287,6 +315,7 @@ export default function ConfiguracionView({
   };
 
   const handleChangeEmail = async () => {
+    if (isDemo) return;
     setEmailError('');
     setEmailMessage('');
     const validation = validateEmailChange(email, emailDraft);
@@ -309,36 +338,29 @@ export default function ConfiguracionView({
     }
   };
 
-  const handleSaveTheme = async () => {
-    setThemeError('');
-    setThemeMessage('');
-    if (!themeDraft || themeDraft === theme) return;
-    setSavingTheme(true);
-    try {
-      await onSaveTheme?.(themeDraft);
-      setThemeMessage('El tema se guardó correctamente.');
-    } catch (err) {
-      console.error('[ConfiguracionView] Error al guardar el tema:', err?.message || err);
-      setThemeError(err?.message || 'No pudimos guardar el tema. Inténtalo de nuevo.');
-    } finally {
-      setSavingTheme(false);
-    }
-  };
+  const interfaceDirty =
+    themeDraft !== theme || homeViewDraft !== homeView;
 
-  const handleSaveHomeView = async () => {
-    setHomeViewError('');
-    setHomeViewMessage('');
-    if (!homeViewDraft || homeViewDraft === homeView) return;
+  const handleSaveInterface = async () => {
+    setInterfaceError('');
+    setInterfaceMessage('');
+    if (!interfaceDirty) return;
+    if (!themeDraft || !homeViewDraft) return;
 
-    setSavingHomeView(true);
+    setSavingInterface(true);
     try {
-      await onSaveHomeView?.(homeViewDraft);
-      setHomeViewMessage('La vista inicial se guardó correctamente.');
+      if (themeDraft !== theme) {
+        await onSaveTheme?.(themeDraft);
+      }
+      if (homeViewDraft !== homeView) {
+        await onSaveHomeView?.(homeViewDraft);
+      }
+      setInterfaceMessage('Tus preferencias de interfaz se guardaron correctamente.');
     } catch (err) {
-      console.error('[ConfiguracionView] Error al guardar la vista inicial:', err?.message || err);
-      setHomeViewError(err?.message || 'No pudimos guardar la vista inicial. Inténtalo de nuevo.');
+      console.error('[ConfiguracionView] Error al guardar la interfaz:', err?.message || err);
+      setInterfaceError(err?.message || 'No pudimos guardar los cambios. Inténtalo de nuevo.');
     } finally {
-      setSavingHomeView(false);
+      setSavingInterface(false);
     }
   };
 
@@ -743,24 +765,24 @@ export default function ConfiguracionView({
                 </div>
                 <p id="config-email-help" className="text-[11px] text-on-surface-variant">
                   {isDemo
-                    ? 'La demo no crea cuentas ni pide correo.'
+                    ? 'La demo no crea cuentas ni pide correo. El cambio de correo está disponible al iniciar sesión con una cuenta real.'
                     : 'Al cambiarlo, Supabase te enviará un enlace de confirmación.'}
                 </p>
-                {!isDemo && (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={handleChangeEmail}
-                        disabled={changingEmail}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <span className={`material-symbols-outlined text-[18px] ${changingEmail ? 'animate-spin' : ''}`}>
-                          {changingEmail ? 'progress_activity' : 'mail_lock'}
-                        </span>
-                        {changingEmail ? 'Enviando...' : 'Cambiar correo'}
-                      </button>
-                    </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleChangeEmail}
+                      disabled={changingEmail || isDemo}
+                      title={isDemo ? 'Inicia sesión con una cuenta real para cambiar tu correo' : undefined}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <span className={`material-symbols-outlined text-[18px] ${changingEmail ? 'animate-spin' : ''}`}>
+                        {changingEmail ? 'progress_activity' : 'mail_lock'}
+                      </span>
+                      {changingEmail ? 'Enviando...' : 'Cambiar correo'}
+                    </button>
+                  </div>
                     {emailError && (
                       <div
                         role="alert"
@@ -781,7 +803,6 @@ export default function ConfiguracionView({
                       </div>
                     )}
                   </div>
-                )}
               </div>
             </div>
 
@@ -902,122 +923,20 @@ export default function ConfiguracionView({
           </header>
 
           <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[22px]">home</span>
-              </span>
-              <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
-                  Vista inicial
-                </h3>
-                <p className="text-xs sm:text-sm text-on-surface-variant">
-                  Elige qué quieres ver al abrir PocketControl.
-                </p>
-              </div>
-            </div>
-
-            <div
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-              role="radiogroup"
-              aria-label="Vista inicial"
-            >
-              {HOME_VIEWS.map((view) => {
-                const selected = homeViewDraft === view.id;
-                return (
-                  <button
-                    key={view.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => {
-                      setHomeViewDraft(view.id);
-                      setHomeViewError('');
-                      setHomeViewMessage('');
-                    }}
-                    className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1.5 transition-all ${
-                      selected
-                        ? 'border-primary bg-emerald-50/70 shadow-sm'
-                        : 'border-surface-container-high bg-surface-container-low/50 hover:border-emerald-300'
-                    }`}
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[22px] ${
-                        selected ? 'text-primary' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {HOME_VIEW_ICONS[view.id] || 'dashboard'}
-                    </span>
-                    <span
-                      className={`text-xs sm:text-sm font-bold leading-tight ${
-                        selected ? 'text-primary' : 'text-on-surface'
-                      }`}
-                    >
-                      {view.label}
-                    </span>
-                    <span className="text-[11px] text-on-surface-variant leading-snug">
-                      {view.description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {homeViewError && (
-              <div
-                role="alert"
-                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">
-                  error
-                </span>
-                <span>{homeViewError}</span>
-              </div>
-            )}
-
-            {homeViewMessage && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">
-                  check_circle
-                </span>
-                <span>{homeViewMessage}</span>
-              </div>
-            )}
-
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleSaveHomeView}
-                disabled={savingHomeView || homeViewDraft === homeView}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {savingHomeView ? (
-                  <span className="material-symbols-outlined text-[18px] animate-spin">
-                    progress_activity
-                  </span>
-                ) : (
-                  <span className="material-symbols-outlined text-[18px]">save</span>
-                )}
-                <span>{savingHomeView ? 'Guardando...' : 'Guardar vista inicial'}</span>
-              </button>
-            </div>
-
-            <div className="border-t border-surface-container pt-5 flex flex-col gap-4">
-              <div className="flex items-start gap-3">
-                <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[22px]">dark_mode</span>
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
                     Tema
                   </h3>
-                  <p className="text-xs sm:text-sm text-on-surface-variant">
-                    Elige cómo se ve PocketControl. «Sistema» sigue la configuración de tu dispositivo.
-                  </p>
+                  {themeDraft !== theme && (
+                    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+                      Vista previa
+                    </span>
+                  )}
                 </div>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Elige cómo se ve PocketControl. Se aplica al instante como vista previa; «Sistema» sigue la configuración de tu dispositivo.
+                </p>
               </div>
 
               <div
@@ -1035,8 +954,8 @@ export default function ConfiguracionView({
                       aria-checked={selected}
                       onClick={() => {
                         setThemeDraft(option.id);
-                        setThemeError('');
-                        setThemeMessage('');
+                        setInterfaceError('');
+                        setInterfaceMessage('');
                       }}
                       className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1.5 transition-all ${
                         selected
@@ -1066,42 +985,104 @@ export default function ConfiguracionView({
                 })}
               </div>
 
-              {themeError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
-                >
-                  <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">error</span>
-                  <span>{themeError}</span>
-                </div>
-              )}
-
-              {themeMessage && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
-                >
-                  <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">check_circle</span>
-                  <span>{themeMessage}</span>
-                </div>
-              )}
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveTheme}
-                  disabled={savingTheme || themeDraft === theme}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {savingTheme ? (
-                    <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                  ) : (
-                    <span className="material-symbols-outlined text-[18px]">save</span>
-                  )}
-                  <span>{savingTheme ? 'Guardando...' : 'Guardar tema'}</span>
-                </button>
+            <div className="border-t border-surface-container pt-5 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[22px]">home</span>
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                  Vista inicial
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Elige qué quieres ver al abrir PocketControl.
+                </p>
               </div>
+            </div>
+
+            <div
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+              role="radiogroup"
+              aria-label="Vista inicial"
+            >
+              {HOME_VIEWS.map((view) => {
+                const selected = homeViewDraft === view.id;
+                return (
+                  <button
+                    key={view.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setHomeViewDraft(view.id);
+                      setInterfaceError('');
+                      setInterfaceMessage('');
+                    }}
+                    className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1.5 transition-all ${
+                      selected
+                        ? 'border-primary bg-emerald-50/70 shadow-sm'
+                        : 'border-surface-container-high bg-surface-container-low/50 hover:border-emerald-300'
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[22px] ${
+                        selected ? 'text-primary' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {HOME_VIEW_ICONS[view.id] || 'dashboard'}
+                    </span>
+                    <span
+                      className={`text-xs sm:text-sm font-bold leading-tight ${
+                        selected ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {view.label}
+                    </span>
+                    <span className="text-[11px] text-on-surface-variant leading-snug">
+                      {view.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            </div>
+
+            {interfaceError && (
+              <div
+                role="alert"
+                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">error</span>
+                <span>{interfaceError}</span>
+              </div>
+            )}
+
+            {interfaceMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">check_circle</span>
+                <span>{interfaceMessage}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveInterface}
+                disabled={savingInterface || !interfaceDirty}
+                className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {savingInterface ? (
+                  <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                ) : (
+                  <span className="material-symbols-outlined text-[18px]">save</span>
+                )}
+                <span>{savingInterface ? 'Guardando...' : 'Guardar cambios'}</span>
+              </button>
             </div>
           </div>
         </section>
