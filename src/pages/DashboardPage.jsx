@@ -21,13 +21,25 @@ import {
   resolveHomeView,
 } from '../utils/preferences.js';
 import {
+  normalizeInterfacePrefs,
+  resolveInterfacePrefs,
+  interfacePrefsToMetadata,
+} from '../utils/interfacePrefs.js';
+import {
   calculateTotalIncome,
   calculateTotalExpense,
   calculateBalance,
   calculateExpenseByCategory,
   filterTransactions,
 } from '../utils/financialCalculations.js';
-import { getCurrentMonthRange } from '../utils/formatters.js';
+import {
+  getCurrentMonthRange,
+  getTodayDateString,
+  setAmountsHidden,
+  setDateFormatStyle,
+} from '../utils/formatters.js';
+import { applyAccessibility, getScrollBehavior } from '../utils/accessibility.js';
+import { transactionsToCsv, downloadCsv, buildCsvFilename } from '../utils/csv.js';
 import {
   loadDemoTransactions,
   saveDemoTransactions,
@@ -40,6 +52,8 @@ import {
   clearDemoAvatar,
   loadDemoTheme,
   saveDemoTheme,
+  loadDemoInterfacePrefs,
+  saveDemoInterfacePrefs,
 } from '../services/demoService.js';
 import Sidebar from '../components/Sidebar.jsx';
 import Header from '../components/Header.jsx';
@@ -49,6 +63,8 @@ import MovimientosView from '../components/views/MovimientosView.jsx';
 import NuevoRegistroView from '../components/views/NuevoRegistroView.jsx';
 import BalanceYReportesView from '../components/views/BalanceYReportesView.jsx';
 import ConfiguracionView from '../components/views/ConfiguracionView.jsx';
+
+const REMINDER_DISMISSED_KEY = 'pocketcontrol:daily-reminder-dismissed:v1';
 
 export default function DashboardPage({
   user,
@@ -66,6 +82,25 @@ export default function DashboardPage({
     return resolveHomeView(user);
   });
   const [activeView, setActiveView] = useState(homeView || DEFAULT_HOME_VIEW);
+  // Preferencias de interfaz: modo discreto, recordatorio y resumen.
+  const [interfacePrefs, setInterfacePrefs] = useState(() =>
+    isDemo ? loadDemoInterfacePrefs() : resolveInterfacePrefs(user)
+  );
+  // null = sigue la preferencia guardada; true/false = cambio manual del ojo.
+  const [amountsHiddenOverride, setAmountsHiddenOverride] = useState(null);
+  // Vista previa de accesibilidad mientras se edita la pestaña Interfaz.
+  const [accessibilityPreview, setAccessibilityPreview] = useState(null);
+  const effectiveAccessibility = accessibilityPreview || {
+    largeText: interfacePrefs.largeText,
+    reduceMotion: interfacePrefs.reduceMotion,
+  };
+  const [reminderDismissedDate, setReminderDismissedDate] = useState(() => {
+    try {
+      return window.localStorage.getItem(REMINDER_DISMISSED_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // Perfil visible: se puede editar desde Configuración sin recargar la página.
   const [profileName, setProfileName] = useState(() => resolveDisplayName(user));
@@ -181,6 +216,48 @@ export default function DashboardPage({
   }, [effectiveTheme]);
   useEffect(() => () => applyTheme('light'), []);
 
+  // Modo discreto: oculta todos los montos; el ojo del encabezado los revela
+  // o vuelve a ocultarlos en cualquier momento.
+  const amountsHidden =
+    amountsHiddenOverride === null ? interfacePrefs.discreetMode : amountsHiddenOverride;
+  setAmountsHidden(amountsHidden);
+  useEffect(() => () => setAmountsHidden(false), []);
+
+  // Accesibilidad visual y formato de fecha: se aplican a toda la app.
+  useEffect(() => {
+    applyAccessibility({
+      largeText: effectiveAccessibility.largeText,
+      reduceMotion: effectiveAccessibility.reduceMotion,
+    });
+  }, [effectiveAccessibility.largeText, effectiveAccessibility.reduceMotion]);
+  useEffect(() => () => applyAccessibility({}), []);
+
+  // Aplica accesibilidad solo como vista previa; no se guarda hasta confirmar.
+  const handlePreviewAccessibility = useCallback((next) => {
+    setAccessibilityPreview(
+      next && typeof next === 'object'
+        ? { largeText: Boolean(next.largeText), reduceMotion: Boolean(next.reduceMotion) }
+        : null
+    );
+  }, []);
+
+  useEffect(() => {
+    setDateFormatStyle(interfacePrefs.dateFormat);
+  }, [interfacePrefs.dateFormat]);
+  useEffect(() => () => setDateFormatStyle('short'), []);
+
+  // Recordatorio diario: solo si hoy no hay movimientos y no se descartó hoy.
+  const todayDate = getTodayDateString();
+  const hasMovementToday = useMemo(
+    () => transactions.some((tx) => tx.transaction_date === todayDate),
+    [transactions, todayDate]
+  );
+  const showDailyReminder =
+    interfacePrefs.dailyReminder &&
+    activeView === 'panel-principal' &&
+    !hasMovementToday &&
+    reminderDismissedDate !== todayDate;
+
   // Periodo activo del panel: mes calendario actual (REQUISITOS.md §9).
   const currentMonthRange = useMemo(() => getCurrentMonthRange(), []);
   const periodTransactions = useMemo(
@@ -251,7 +328,7 @@ export default function DashboardPage({
   const handleStartEdit = (tx) => {
     setEditingTx(tx);
     setActiveView('nuevo-registro');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   const handleDeleteTransaction = async (id) => {
@@ -281,7 +358,7 @@ export default function DashboardPage({
   const handleOpenNewRecord = () => {
     setEditingTx(null);
     setActiveView('nuevo-registro');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   // Abre Movimientos con «Solo Gastos», la categoría tocada y el mes en curso,
@@ -294,7 +371,7 @@ export default function DashboardPage({
       endDate: currentMonthRange.endDate,
     });
     setActiveView('movimientos');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   // Abre Configuración desde el avatar del encabezado o del menú lateral.
@@ -302,7 +379,7 @@ export default function DashboardPage({
     setEditingTx(null);
     setMovimientosFilter(null);
     setActiveView('configuracion');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   };
 
   // Guarda nombre y avatar en los metadatos de Supabase o solo en la demo.
@@ -383,6 +460,65 @@ export default function DashboardPage({
   const handlePreviewTheme = useCallback((nextTheme) => {
     setThemePreview(isValidTheme(nextTheme) ? nextTheme : null);
   }, []);
+
+  // Guarda las preferencias de interfaz (modo discreto, recordatorio y resumen).
+  const handleSaveInterfacePrefs = async (nextPrefs) => {
+    const normalized = normalizeInterfacePrefs(nextPrefs);
+    if (isDemo) {
+      saveDemoInterfacePrefs(normalized);
+      setInterfacePrefs(normalized);
+      setAmountsHiddenOverride(null);
+      showToast('Preferencias de interfaz actualizadas');
+      return;
+    }
+    await authService.updateProfile(interfacePrefsToMetadata(normalized));
+    setInterfacePrefs(normalized);
+    setAmountsHiddenOverride(null);
+    showToast('Preferencias de interfaz actualizadas');
+  };
+
+  const handleToggleAmountsVisibility = () => {
+    setAmountsHiddenOverride(!amountsHidden);
+  };
+
+  // Guarda el formato de fecha elegido en Moneda y Formato.
+  const handleSaveDateFormat = async (format) => {
+    const normalized = normalizeInterfacePrefs({ ...interfacePrefs, dateFormat: format });
+    if (isDemo) {
+      saveDemoInterfacePrefs(normalized);
+      setInterfacePrefs(normalized);
+      showToast('Formato de fecha actualizado');
+      return;
+    }
+    await authService.updateProfile({ date_format: normalized.dateFormat });
+    setInterfacePrefs(normalized);
+    showToast('Formato de fecha actualizado');
+  };
+
+  // Exporta todos los movimientos cargados a CSV, sin tocar la base de datos.
+  const handleExportCsv = () => {
+    const csv = transactionsToCsv(transactions);
+    downloadCsv(buildCsvFilename(), csv);
+    showToast('Archivo CSV descargado');
+    return transactions.length;
+  };
+
+  // Elimina la cuenta del usuario autenticado mediante RPC y cierra la sesión.
+  const handleDeleteAccount = async () => {
+    await authService.deleteAccount();
+    showToast('Tu cuenta se eliminó');
+    onSignOut?.();
+  };
+
+  const handleDismissReminder = () => {
+    const today = getTodayDateString();
+    setReminderDismissedDate(today);
+    try {
+      window.localStorage.setItem(REMINDER_DISMISSED_KEY, today);
+    } catch {
+      // Sin almacenamiento el aviso solo se oculta en esta sesión.
+    }
+  };
 
   // Guarda la vista con la que se abrirá la app en el próximo ingreso.
   const handleSaveHomeView = async (viewId) => {
@@ -504,7 +640,7 @@ export default function DashboardPage({
           }
           setMovimientosFilter(null);
           setActiveView(viewId);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: getScrollBehavior() });
         }}
         user={user}
         profileName={profileName}
@@ -602,10 +738,14 @@ export default function DashboardPage({
                 totalExpense={totalExpense}
                 balance={allTimeBalance}
                 monthBalance={balance}
+                amountsHidden={amountsHidden}
+                onToggleAmountsHidden={handleToggleAmountsVisibility}
+                showDailyReminder={showDailyReminder}
+                onDismissReminder={handleDismissReminder}
                 onNavigate={(v) => {
                   setMovimientosFilter(null);
                   setActiveView(v);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: getScrollBehavior() });
                 }}
               />
             )}
@@ -628,7 +768,7 @@ export default function DashboardPage({
                 onCancel={() => {
                   setEditingTx(null);
                   setActiveView('movimientos');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: getScrollBehavior() });
                 }}
                 isSubmitting={isSubmitting}
               />
@@ -640,6 +780,10 @@ export default function DashboardPage({
                 totalExpense={totalExpense}
                 balance={balance}
                 categoryExpenses={categoryExpenses}
+                showHormigaTip={interfacePrefs.showSummaryHormiga}
+                showFijosTip={interfacePrefs.showSummaryFijos}
+                showCharts={interfacePrefs.showSummaryCharts}
+                reduceMotion={effectiveAccessibility.reduceMotion}
                 onOpenCategory={handleOpenCategoryMovements}
               />
             )}
@@ -654,6 +798,7 @@ export default function DashboardPage({
                 hasUploadedAvatar={hasUploadedAvatar}
                 theme={theme}
                 homeView={homeView}
+                interfacePrefs={interfacePrefs}
                 monthCount={periodTransactions.length}
                 historyCount={transactions.length}
                 onSaveProfile={handleSaveProfile}
@@ -661,7 +806,12 @@ export default function DashboardPage({
                 onRemoveAvatar={handleRemoveAvatar}
                 onSaveTheme={handleSaveTheme}
                 onPreviewTheme={handlePreviewTheme}
+                onPreviewAccessibility={handlePreviewAccessibility}
                 onSaveHomeView={handleSaveHomeView}
+                onSaveInterfacePrefs={handleSaveInterfacePrefs}
+                onSaveDateFormat={handleSaveDateFormat}
+                onExportCsv={handleExportCsv}
+                onDeleteAccount={handleDeleteAccount}
                 onResetMonth={handleResetMonth}
                 onResetAll={handleResetAll}
                 onSignOut={isDemo ? onExitDemo : onSignOut}
@@ -681,7 +831,7 @@ export default function DashboardPage({
           }
           setMovimientosFilter(null);
           setActiveView(viewId);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: getScrollBehavior() });
         }}
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         onOpenNewRecord={handleOpenNewRecord}

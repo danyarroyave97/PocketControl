@@ -57,14 +57,20 @@ usuario autenticado es propietario de sus datos.
     confirmación por Supabase, información de moneda y formato, pestaña
     independiente de Interfaz con la vista inicial preferida (`Mi Plata`,
     `Ver Movimientos` o `Resumen del Mes`) y el tema (Claro, Oscuro o
-    Sistema, con vista previa inmediata antes de guardar), cambio de
-    contraseña, cierre de sesión y cierre de sesión en
-    todos los dispositivos. En el modo invitado los cambios son locales y se
-    avisa que no se guardan en Supabase.
--   Datos y movimientos en configuración: reiniciar solo los movimientos
-    del mes en curso o borrar todo el historial de todos los meses, ambas
-    con confirmación explícita; la cuenta y el perfil se conservan. En la
-    demo solo afecta los datos locales del navegador.
+    Sistema, con vista previa inmediata antes de guardar), preferencias de
+    interfaz (modo discreto con botón del ojo junto al saldo, recordatorio
+    diario dentro de la app, tarjetas y gráficos del Resumen del Mes, texto
+    más grande y reducir animaciones), formato de fecha (`17 dic 2026` o
+    `17/12/2026`), cambio de contraseña, cierre de sesión y cierre de sesión
+    en todos los dispositivos. En Seguridad se puede eliminar la cuenta con
+    confirmación fuerte mediante la RPC `delete_own_account` (migración
+    `0012`). En el modo invitado los cambios son locales y se avisa que no
+    se guardan en Supabase.
+-   Datos y movimientos en configuración: exportar todos los movimientos a
+    CSV con confirmación previa (sin modificar datos), reiniciar solo los
+    movimientos del mes en curso o borrar todo el historial de todos los
+    meses, ambas con confirmación explícita; la cuenta y el perfil se
+    conservan. En la demo solo afecta los datos locales del navegador.
 
 ### Módulo 2 --- Registro y gestión de movimientos
 
@@ -267,7 +273,7 @@ demostración y despliegue en GitHub Pages.
 
 ### Mejoras posteriores (fuera del MVP)
 
-Exportación CSV, presupuestos, metas de ahorro, múltiples cuentas,
+Presupuestos, metas de ahorro, múltiples cuentas,
 movimientos recurrentes, importación bancaria, reportes avanzados y
 notificaciones. Requieren priorización y aprobación antes de
 implementarse.

@@ -11,6 +11,10 @@ export default function PanelPrincipalView({
   totalExpense,
   balance,
   monthBalance = 0,
+  amountsHidden = false,
+  onToggleAmountsHidden,
+  showDailyReminder = false,
+  onDismissReminder,
   onNavigate,
 }) {
   const isNegative = balance < 0;
@@ -96,6 +100,42 @@ export default function PanelPrincipalView({
         </div>
       </section>
 
+      {/* RECORDATORIO DIARIO OPCIONAL (solo dentro de la app) */}
+      {showDailyReminder && (
+        <section className="bg-surface-container-lowest border border-primary/20 rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[22px]">edit_note</span>
+            </span>
+            <div>
+              <p className="text-sm sm:text-base font-extrabold text-on-surface">
+                Aún no anotas movimientos hoy
+              </p>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                ¿Qué tal si registras el primero?
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('nuevo-registro')}
+              className="flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-container text-white px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]">add_circle</span>
+              Anotar movimiento
+            </button>
+            <button
+              type="button"
+              onClick={onDismissReminder}
+              className="rounded-xl border border-surface-container-high bg-surface-container-lowest px-3.5 py-2 text-xs sm:text-sm font-bold text-on-surface-variant hover:bg-surface-container transition-colors"
+            >
+              Hoy no
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* ALERTA DE SALDO NEGATIVO (REGLA DE NEGOCIO OBLIGATORIA) */}
       {isNegative && (
         <section className="bg-rose-50 border-2 border-rose-300 rounded-3xl p-5 sm:p-7 shadow-sm text-rose-900 flex flex-col sm:flex-row items-start gap-4">
@@ -134,9 +174,26 @@ export default function PanelPrincipalView({
                   Dinero Disponible
                 </span>
               </div>
-              <div className="font-display-currency text-3xl sm:text-5xl lg:text-4xl 2xl:text-6xl font-extrabold tracking-tight mt-1 sm:mt-2">
-                <span className="whitespace-nowrap">{formatCOP(balance)}</span>{' '}
-                <span className="text-xl sm:text-2xl md:text-3xl font-bold opacity-80">COP</span>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 sm:mt-2">
+                <div className="font-display-currency text-3xl sm:text-5xl lg:text-4xl 2xl:text-6xl font-extrabold tracking-tight">
+                  <span className="whitespace-nowrap">{formatCOP(balance)}</span>{' '}
+                  <span className="text-xl sm:text-2xl md:text-3xl font-bold opacity-80">COP</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleAmountsHidden}
+                  className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 text-white/85 hover:bg-white/20 transition-colors shrink-0"
+                  title={amountsHidden ? 'Mostrar montos' : 'Ocultar montos'}
+                  aria-label={amountsHidden ? 'Mostrar montos' : 'Ocultar montos'}
+                  aria-pressed={amountsHidden}
+                >
+                  <span className="material-symbols-outlined text-[16px] sm:text-[18px]">
+                    {amountsHidden ? 'visibility_off' : 'visibility'}
+                  </span>
+                  <span className="text-[10px] font-semibold opacity-75 whitespace-nowrap">
+                    {amountsHidden ? 'Mostrar montos' : 'Ocultar montos'}
+                  </span>
+                </button>
               </div>
               <p className="text-sm sm:text-lg opacity-90 mt-2 sm:mt-3 font-medium max-w-2xl leading-relaxed">
                 {isNegative

@@ -6,7 +6,21 @@
  * @param {number|string} amount
  * @returns {string}
  */
+let amountsHidden = false;
+let dateFormatStyle = 'short';
+
+/** Activa o desactiva el modo discreto globalmente (oculta los montos). */
+export function setAmountsHidden(hidden) {
+  amountsHidden = Boolean(hidden);
+}
+
+/** Indica si los montos están ocultos en este momento. */
+export function areAmountsHidden() {
+  return amountsHidden;
+}
+
 export function formatCOP(amount) {
+  if (amountsHidden) return '$ ••••••';
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
   if (isNaN(num)) return '$ 0';
 
@@ -18,23 +32,34 @@ export function formatCOP(amount) {
   }).format(num);
 }
 
+/** Define el formato global de fecha: `short` o `numeric`. */export function setDateFormatStyle(style) {
+  dateFormatStyle = style === 'numeric' ? 'numeric' : 'short';
+}
+
 /**
- * Formatea una cadena de fecha YYYY-MM-DD de forma localizada en español de Colombia.
- * Evita desfases de huso horario parseando los componentes de la fecha contable.
+ * Formatea una fecha con el estilo indicado, sin depender del estado global.
  * @param {string} dateString - "YYYY-MM-DD"
+ * @param {'short'|'numeric'} [style]
  * @returns {string}
  */
-export function formatDate(dateString) {
+export function formatDateWithStyle(dateString, style = dateFormatStyle) {
   if (!dateString) return '';
   const [year, month, day] = dateString.split('-').map(Number);
   if (!year || !month || !day) return dateString;
 
+  if (style === 'numeric') {
+    return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+  }
+
   const date = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat('es-CO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  const monthShort = new Intl.DateTimeFormat('es-CO', { month: 'short' })
+    .format(date)
+    .replace('.', '');
+  return `${day} ${monthShort} ${year}`;
+}
+
+export function formatDate(dateString) {
+  return formatDateWithStyle(dateString, dateFormatStyle);
 }
 
 /**

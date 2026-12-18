@@ -142,6 +142,10 @@ administración multiusuario.
 -   Mensajes de validación anunciables por tecnologías de asistencia.
 -   No usar solo color para transmitir información.
 -   Respetar `prefers-reduced-motion`.
+-   Ofrecer en Configuración → Interfaz las preferencias de accesibilidad
+    visual: texto más grande (`html.pc-large-text`) y reducir animaciones
+    (`html.pc-reduce-motion`), aplicadas a toda la app. El formato de fecha
+    (`17 dic 2026` o `17/12/2026`) se elige en Moneda y Formato.
 
 ## Estados de interfaz
 

@@ -13,7 +13,28 @@ import {
   validateTransaction,
   ALLOWED_EXPENSE_CATEGORIES,
 } from '../src/utils/financialCalculations.js';
-import { getCurrentMonthRange, formatCOP, getShortMonthLabel } from '../src/utils/formatters.js';
+import {
+  getCurrentMonthRange,
+  formatCOP,
+  formatDate,
+  formatDateWithStyle,
+  setDateFormatStyle,
+  getShortMonthLabel,
+  setAmountsHidden,
+} from '../src/utils/formatters.js';
+import { applyAccessibility, areAnimationsReduced, getScrollBehavior } from '../src/utils/accessibility.js';
+import {
+  csvEscape,
+  transactionsToCsv,
+  buildCsvFilename,
+} from '../src/utils/csv.js';
+import {
+  DEFAULT_INTERFACE_PREFS,
+  normalizeInterfacePrefs,
+  resolveInterfacePrefs,
+  interfacePrefsToMetadata,
+  areInterfacePrefsEqual,
+} from '../src/utils/interfacePrefs.js';
 import {
   createDemoTransactions,
   loadDemoTransactions,
@@ -554,6 +575,117 @@ console.log('--- INICIANDO PRUEBAS UNITARIAS DE POCKETCONTROL ---');
   assert.strictEqual(resolveTheme({ user_metadata: {} }), 'light');
 
   console.log('✓ Prueba 11 superada: Foto de perfil, cambio de correo y tema');
+}
+
+// 12. Preferencias de interfaz y modo discreto
+{
+  assert.deepStrictEqual(normalizeInterfacePrefs(null), DEFAULT_INTERFACE_PREFS);
+  const resolved = resolveInterfacePrefs({
+    user_metadata: { discreet_mode: true, show_summary_charts: false },
+  });
+  assert.strictEqual(resolved.discreetMode, true);
+  assert.strictEqual(resolved.showSummaryCharts, false);
+  assert.strictEqual(resolved.dailyReminder, false, 'El recordatorio inicia apagado');
+  assert.strictEqual(resolved.showSummaryHormiga, true, 'El consejo inicia visible');
+  assert.deepStrictEqual(interfacePrefsToMetadata(resolved), {
+    discreet_mode: true,
+    daily_reminder: false,
+    show_summary_hormiga: true,
+    show_summary_fijos: true,
+    show_summary_charts: false,
+    large_text: false,
+    reduce_motion: false,
+    date_format: 'short',
+  });
+  const accessible = resolveInterfacePrefs({
+    user_metadata: {
+      large_text: true,
+      reduce_motion: true,
+      date_format: 'numeric',
+    },
+  });
+  assert.strictEqual(accessible.largeText, true);
+  assert.strictEqual(accessible.reduceMotion, true);
+  assert.strictEqual(accessible.dateFormat, 'numeric');
+  assert.strictEqual(
+    normalizeInterfacePrefs({ dateFormat: 'invalido' }).dateFormat,
+    'short'
+  );
+  assert.strictEqual(
+    areInterfacePrefsEqual(resolved, { ...resolved, extra: 'ignorado' }),
+    true
+  );
+  assert.strictEqual(
+    areInterfacePrefsEqual(resolved, { ...resolved, discreetMode: false }),
+    false
+  );
+
+  setAmountsHidden(true);
+  assert.strictEqual(formatCOP(1234567), '$ ••••••', 'El modo discreto oculta montos');
+  setAmountsHidden(false);
+  assert.ok(formatCOP(1234567).includes('1.234.567'), 'Al revelar vuelve el formato COP');
+
+  console.log('✓ Prueba 12 superada: Preferencias de interfaz y modo discreto');
+}
+
+// 13. Formato de fecha, exportación CSV y accesibilidad visual
+{
+  assert.strictEqual(formatDateWithStyle('2026-12-17', 'short'), '17 dic 2026');
+  assert.strictEqual(formatDateWithStyle('2026-12-17', 'numeric'), '17/12/2026');
+  assert.strictEqual(formatDateWithStyle('', 'short'), '');
+  setDateFormatStyle('numeric');
+  assert.strictEqual(formatDate('2026-12-17'), '17/12/2026');
+  setDateFormatStyle('short');
+  assert.strictEqual(formatDate('2026-12-17'), '17 dic 2026');
+
+  assert.strictEqual(csvEscape('Hola "mundo"; x'), '"Hola ""mundo""; x"');
+  assert.strictEqual(csvEscape('=SUM(A1:A2)'), '"\'=SUM(A1:A2)"');
+  const csv = transactionsToCsv([
+    {
+      transaction_date: '2026-12-17',
+      type: 'expense',
+      category: 'hormiga',
+      description: 'Café "tinto"',
+      amount: '4500',
+    },
+    {
+      transaction_date: '2026-12-16',
+      type: 'income',
+      category: null,
+      description: 'Nómina',
+      amount: 2500000,
+    },
+  ]);
+  assert.ok(csv.startsWith('\uFEFF"Fecha";"Tipo";"Categoría";"Descripción";"Monto (COP)"'));
+  assert.ok(csv.includes('"2026-12-17";"Gasto";"Gasto Hormiga";"Café ""tinto""";"4500.00"'));
+  assert.ok(csv.includes('"2026-12-16";"Ingreso";"Ingreso";"Nómina";"2500000.00"'));
+  assert.strictEqual(
+    buildCsvFilename(new Date(2026, 11, 5)),
+    'pocketcontrol-movimientos-2026-12-05.csv'
+  );
+
+  const classes = new Set();
+  const fakeDoc = {
+    documentElement: {
+      classList: {
+        toggle(name, force) {
+          if (force) classes.add(name);
+          else classes.delete(name);
+        },
+      },
+    },
+  };
+  applyAccessibility({ largeText: true, reduceMotion: true }, fakeDoc);
+  assert.ok(classes.has('pc-large-text'));
+  assert.ok(classes.has('pc-reduce-motion'));
+  assert.strictEqual(areAnimationsReduced(), true);
+  assert.strictEqual(getScrollBehavior(), 'auto');
+  applyAccessibility({ largeText: false, reduceMotion: false }, fakeDoc);
+  assert.strictEqual(classes.size, 0);
+  assert.strictEqual(areAnimationsReduced(), false);
+  assert.strictEqual(getScrollBehavior(), 'smooth');
+
+  console.log('✓ Prueba 13 superada: Formato de fecha, exportación CSV y accesibilidad');
 }
 
 console.log('--- TODAS LAS PRUEBAS UNITARIAS PASARON EXITOSAMENTE ---');

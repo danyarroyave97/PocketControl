@@ -263,6 +263,7 @@ de acceso. No crear políticas permisivas para `anon`.
 | `0009_transaction_categories.sql` | Normaliza las categorías en `public.transaction_categories`, añade `transactions.category_id`, actualiza el trigger y la RLS de lectura del catálogo. |
 | `0010_ocio_category.sql` | Agrega la categoría de gasto `ocio` (ID `10`), amplía la restricción de códigos y actualiza el mensaje del trigger. |
 | `0011_avatars_storage.sql` | Crea el bucket privado `avatars` (2 MB, JPG/PNG/WebP) y políticas RLS para que cada usuario autenticado solo gestione su propia foto. |
+| `0012_delete_account.sql` | Crea la RPC `public.delete_own_account()` (`security definer`, solo `authenticated`) que elimina `auth.users` para `auth.uid()`; `transactions` se borra por `on delete cascade`. |
 
 `0006` normaliza a `null` cualquier categoría de ingreso existente antes de
 reaplicar la restricción estricta. Si detecta gastos antiguos sin categoría

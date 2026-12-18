@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { authService } from '../../services/authService.js';
-import { formatCOP } from '../../utils/formatters.js';
+import { formatCOP, formatDateWithStyle, getTodayDateString } from '../../utils/formatters.js';
 import {
   MAX_NAME_LENGTH,
   validateDisplayName,
@@ -8,6 +8,12 @@ import {
 } from '../../utils/profile.js';
 import { HOME_VIEWS, DEFAULT_HOME_VIEW } from '../../utils/preferences.js';
 import { THEMES, DEFAULT_THEME } from '../../utils/theme.js';
+import {
+  normalizeInterfacePrefs,
+  areInterfacePrefsEqual,
+  DATE_FORMAT_OPTIONS,
+  DEFAULT_DATE_FORMAT,
+} from '../../utils/interfacePrefs.js';
 import { validateAvatarFile } from '../../utils/avatar.js';
 import {
   validateNewPassword,
@@ -78,6 +84,39 @@ function pluralMovements(count) {
  *
  * En el modo invitado todo es local: no hay cuenta que modificar.
  */
+function PrefSwitch({ id, label, description, checked, onChange }) {
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-2xl border border-surface-container-high bg-surface-container-low/50 p-3.5">
+      <div className="min-w-0">
+        <p id={`${id}-label`} className="text-xs sm:text-sm font-bold text-on-surface">
+          {label}
+        </p>
+        <p className="text-[11px] sm:text-xs text-on-surface-variant leading-snug">
+          {description}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${id}-label`}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+          checked
+            ? 'border-primary bg-primary'
+            : 'border-surface-container-highest bg-surface-container-high'
+        }`}
+      >
+        <span
+          className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-0.5'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
 export default function ConfiguracionView({
   user,
   isDemo = false,
@@ -87,6 +126,7 @@ export default function ConfiguracionView({
   hasUploadedAvatar = false,
   theme = DEFAULT_THEME,
   homeView = DEFAULT_HOME_VIEW,
+  interfacePrefs,
   monthCount = 0,
   historyCount = 0,
   onSaveProfile,
@@ -94,7 +134,12 @@ export default function ConfiguracionView({
   onRemoveAvatar,
   onSaveTheme,
   onPreviewTheme,
+  onPreviewAccessibility,
   onSaveHomeView,
+  onSaveInterfacePrefs,
+  onSaveDateFormat,
+  onExportCsv,
+  onDeleteAccount,
   onResetMonth,
   onResetAll,
   onSignOut,
@@ -120,12 +165,21 @@ export default function ConfiguracionView({
   const [emailError, setEmailError] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
 
-  // Preferencias de interfaz: tema y vista inicial (un solo guardado)
+  // Preferencias de interfaz: tema, vista inicial y opciones (un solo guardado)
   const [themeDraft, setThemeDraft] = useState(theme || DEFAULT_THEME);
   const [homeViewDraft, setHomeViewDraft] = useState(homeView || DEFAULT_HOME_VIEW);
+  const [prefsDraft, setPrefsDraft] = useState(() => normalizeInterfacePrefs(interfacePrefs));
   const [savingInterface, setSavingInterface] = useState(false);
   const [interfaceError, setInterfaceError] = useState('');
   const [interfaceMessage, setInterfaceMessage] = useState('');
+
+  // Formato de fecha (Moneda y Formato)
+  const [dateFormatDraft, setDateFormatDraft] = useState(
+    interfacePrefs?.dateFormat || DEFAULT_DATE_FORMAT
+  );
+  const [savingDateFormat, setSavingDateFormat] = useState(false);
+  const [dateFormatError, setDateFormatError] = useState('');
+  const [dateFormatMessage, setDateFormatMessage] = useState('');
 
   // Datos y movimientos: acciones destructivas
   const [confirmAction, setConfirmAction] = useState(null);
@@ -160,6 +214,14 @@ export default function ConfiguracionView({
   }, [theme]);
 
   useEffect(() => {
+    setPrefsDraft(normalizeInterfacePrefs(interfacePrefs));
+  }, [interfacePrefs]);
+
+  useEffect(() => {
+    setDateFormatDraft(interfacePrefs?.dateFormat || DEFAULT_DATE_FORMAT);
+  }, [interfacePrefs?.dateFormat]);
+
+  useEffect(() => {
     setEmailDraft(user?.email || '');
     setEmailError('');
     setEmailMessage('');
@@ -187,15 +249,41 @@ export default function ConfiguracionView({
     []
   );
 
+  // Vista previa de accesibilidad (texto grande y reducir animaciones):
+  // se aplica al instante y se revierte al salir si no se guardó.
+  const onPreviewAccessibilityRef = useRef(onPreviewAccessibility);
+  useEffect(() => {
+    onPreviewAccessibilityRef.current = onPreviewAccessibility;
+  }, [onPreviewAccessibility]);
+
+  useEffect(() => {
+    if (activeTab === 'interfaz') {
+      onPreviewAccessibilityRef.current?.({
+        largeText: prefsDraft.largeText,
+        reduceMotion: prefsDraft.reduceMotion,
+      });
+    } else {
+      onPreviewAccessibilityRef.current?.(null);
+    }
+  }, [activeTab, prefsDraft.largeText, prefsDraft.reduceMotion]);
+
+  useEffect(
+    () => () => {
+      onPreviewAccessibilityRef.current?.(null);
+    },
+    []
+  );
+
   // Al salir de Interfaz se descartan los cambios no guardados.
   useEffect(() => {
     if (activeTab !== 'interfaz') {
       setThemeDraft(theme || DEFAULT_THEME);
       setHomeViewDraft(homeView || DEFAULT_HOME_VIEW);
+      setPrefsDraft(normalizeInterfacePrefs(interfacePrefs));
       setInterfaceError('');
       setInterfaceMessage('');
     }
-  }, [activeTab, theme, homeView]);
+  }, [activeTab, theme, homeView, interfacePrefs]);
 
   const monthLabel = useMemo(
     () =>
@@ -338,8 +426,15 @@ export default function ConfiguracionView({
     }
   };
 
+  const prefsDirty = !areInterfacePrefsEqual(prefsDraft, interfacePrefs);
   const interfaceDirty =
-    themeDraft !== theme || homeViewDraft !== homeView;
+    themeDraft !== theme || homeViewDraft !== homeView || prefsDirty;
+
+  const updatePref = (key, value) => {
+    setPrefsDraft((prev) => normalizeInterfacePrefs({ ...prev, [key]: value }));
+    setInterfaceError('');
+    setInterfaceMessage('');
+  };
 
   const handleSaveInterface = async () => {
     setInterfaceError('');
@@ -355,12 +450,32 @@ export default function ConfiguracionView({
       if (homeViewDraft !== homeView) {
         await onSaveHomeView?.(homeViewDraft);
       }
+      if (prefsDirty) {
+        await onSaveInterfacePrefs?.(prefsDraft);
+      }
       setInterfaceMessage('Tus preferencias de interfaz se guardaron correctamente.');
     } catch (err) {
       console.error('[ConfiguracionView] Error al guardar la interfaz:', err?.message || err);
       setInterfaceError(err?.message || 'No pudimos guardar los cambios. Inténtalo de nuevo.');
     } finally {
       setSavingInterface(false);
+    }
+  };
+
+  const handleSaveDateFormat = async () => {
+    setDateFormatError('');
+    setDateFormatMessage('');
+    if (dateFormatDraft === (interfacePrefs?.dateFormat || DEFAULT_DATE_FORMAT)) return;
+
+    setSavingDateFormat(true);
+    try {
+      await onSaveDateFormat?.(dateFormatDraft);
+      setDateFormatMessage('El formato de fecha se guardó correctamente.');
+    } catch (err) {
+      console.error('[ConfiguracionView] Error al guardar el formato de fecha:', err?.message || err);
+      setDateFormatError(err?.message || 'No pudimos guardar el formato de fecha. Inténtalo de nuevo.');
+    } finally {
+      setSavingDateFormat(false);
     }
   };
 
@@ -401,6 +516,13 @@ export default function ConfiguracionView({
         );
       } else if (confirmAction === 'signout-all') {
         await onSignOutEverywhere?.();
+      } else if (confirmAction === 'export') {
+        const exported = await onExportCsv?.();
+        setDataMessage(
+          `Se descargó un archivo CSV con ${pluralMovements(exported || 0)}.`
+        );
+      } else if (confirmAction === 'delete-account') {
+        await onDeleteAccount?.();
       }
       setConfirmAction(null);
     } catch (err) {
@@ -438,6 +560,25 @@ export default function ConfiguracionView({
         confirmLabel: 'Cerrar en todos',
         tone: 'danger',
         requireText: '',
+      };
+    }
+    if (confirmAction === 'export') {
+      return {
+        title: '¿Exportar todos tus movimientos?',
+        description: `Se descargará en este dispositivo un archivo CSV con ${pluralMovements(historyCount)} (fecha, tipo, categoría, descripción y monto). Tus datos no se modifican.`,
+        confirmLabel: 'Descargar CSV',
+        tone: 'primary',
+        requireText: '',
+      };
+    }
+    if (confirmAction === 'delete-account') {
+      return {
+        title: '¿Eliminar tu cuenta definitivamente?',
+        description:
+          'Se borrarán tu cuenta, tu perfil, tu foto y todos tus movimientos. Esta acción no se puede deshacer.',
+        confirmLabel: 'Eliminar mi cuenta',
+        tone: 'danger',
+        requireText: 'ELIMINAR',
       };
     }
     return null;
@@ -897,6 +1038,98 @@ export default function ConfiguracionView({
               Si más adelante quieres elegir otro formato, se define aquí.
             </p>
           </div>
+
+          <div className="rounded-2xl border border-surface-container-high p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
+                Formato de fecha
+              </h3>
+              <p className="text-xs sm:text-sm text-on-surface-variant">
+                Así se muestran las fechas de tus movimientos en toda la app.
+              </p>
+            </div>
+
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              role="radiogroup"
+              aria-label="Formato de fecha"
+            >
+              {DATE_FORMAT_OPTIONS.map((option) => {
+                const selected = dateFormatDraft === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setDateFormatDraft(option.id);
+                      setDateFormatError('');
+                      setDateFormatMessage('');
+                    }}
+                    className={`p-3 rounded-2xl border-2 text-left flex flex-col gap-1 transition-all ${
+                      selected
+                        ? 'border-primary bg-emerald-50/70 shadow-sm'
+                        : 'border-surface-container-high bg-surface-container-low/50 hover:border-emerald-300'
+                    }`}
+                  >
+                    <span
+                      className={`text-base font-extrabold ${
+                        selected ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {formatDateWithStyle(getTodayDateString(), option.id)}
+                    </span>
+                    <span className="text-[11px] sm:text-xs text-on-surface-variant">
+                      {option.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {dateFormatError && (
+              <div
+                role="alert"
+                className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-rose-600">
+                  error
+                </span>
+                <span>{dateFormatError}</span>
+              </div>
+            )}
+
+            {dateFormatMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-start gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0 text-emerald-600">
+                  check_circle
+                </span>
+                <span>{dateFormatMessage}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveDateFormat}
+                disabled={
+                  savingDateFormat ||
+                  dateFormatDraft === (interfacePrefs?.dateFormat || DEFAULT_DATE_FORMAT)
+                }
+                className="flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary-container text-white font-extrabold text-sm px-5 py-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  {savingDateFormat ? 'progress_activity' : 'event'}
+                </span>
+                <span>{savingDateFormat ? 'Guardando...' : 'Guardar formato de fecha'}</span>
+              </button>
+            </div>
+          </div>
         </section>
       )}
 
@@ -1046,6 +1279,96 @@ export default function ConfiguracionView({
               })}
             </div>
 
+            </div>
+
+            <div className="border-t border-surface-container pt-5 flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
+                  Privacidad y recordatorio
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Controla la visibilidad de tus montos y si quieres un recordatorio dentro de la app.
+                </p>
+              </div>
+              <PrefSwitch
+                id="pref-discreet"
+                label="Modo discreto (ocultar montos)"
+                description="Al guardar, los montos inician ocultos como $ ••••••. El botón del ojo en el encabezado siempre permite mostrarlos u ocultarlos."
+                checked={prefsDraft.discreetMode}
+                onChange={(value) => updatePref('discreetMode', value)}
+              />
+              <PrefSwitch
+                id="pref-reminder"
+                label="Recordarme anotar movimientos"
+                description="Si hoy no tienes movimientos, muestra un aviso en Mi Plata. Solo aparece dentro de la app, sin notificaciones externas."
+                checked={prefsDraft.dailyReminder}
+                onChange={(value) => updatePref('dailyReminder', value)}
+              />
+            </div>
+
+            <div className="border-t border-surface-container pt-5 flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
+                  Resumen del Mes
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Elige qué tarjetas complementarias quieres ver en tu resumen.
+                </p>
+              </div>
+              <PrefSwitch
+                id="pref-summary-hormiga"
+                label="Consejo de gastos hormiga"
+                description="Muestra u oculta la tarjeta «Control de gastos hormiga»."
+                checked={prefsDraft.showSummaryHormiga}
+                onChange={(value) => updatePref('showSummaryHormiga', value)}
+              />
+              <PrefSwitch
+                id="pref-summary-fijos"
+                label="Consejo de facturas y fijos"
+                description="Muestra u oculta la tarjeta «Puntualidad en facturas y fijos»."
+                checked={prefsDraft.showSummaryFijos}
+                onChange={(value) => updatePref('showSummaryFijos', value)}
+              />
+              <PrefSwitch
+                id="pref-summary-charts"
+                label="Gráficos visuales"
+                description="Muestra u oculta los gráficos de ingresos, gastos y categorías."
+                checked={prefsDraft.showSummaryCharts}
+                onChange={(value) => updatePref('showSummaryCharts', value)}
+              />
+            </div>
+
+            <div className="border-t border-surface-container pt-5 flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
+                    Accesibilidad visual
+                  </h3>
+                  {(prefsDraft.largeText !== interfacePrefs?.largeText ||
+                    prefsDraft.reduceMotion !== interfacePrefs?.reduceMotion) && (
+                    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+                      Vista previa
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm text-on-surface-variant">
+                  Ajusta la comodidad de lectura y el movimiento de la interfaz.
+                </p>
+              </div>
+              <PrefSwitch
+                id="pref-large-text"
+                label="Texto más grande"
+                description="Aumenta el tamaño de la tipografía en toda la app."
+                checked={prefsDraft.largeText}
+                onChange={(value) => updatePref('largeText', value)}
+              />
+              <PrefSwitch
+                id="pref-reduce-motion"
+                label="Reducir animaciones"
+                description="Desactiva transiciones y animaciones para una interfaz más tranquila."
+                checked={prefsDraft.reduceMotion}
+                onChange={(value) => updatePref('reduceMotion', value)}
+              />
             </div>
 
             {interfaceError && (
@@ -1293,6 +1616,34 @@ export default function ConfiguracionView({
               </div>
             )}
           </div>
+
+          {!isDemo && (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 sm:p-5 flex flex-col gap-3">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">person_remove</span>
+                </span>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                    Eliminar cuenta
+                  </h3>
+                  <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                    Borra tu cuenta, tu perfil, tu foto y todos tus movimientos de forma
+                    permanente. Antes de continuar, puedes exportar tus movimientos desde
+                    «Datos y Movimientos».
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openConfirm('delete-account')}
+                className="self-start flex items-center justify-center gap-2 rounded-2xl border border-rose-300 bg-white text-rose-700 hover:bg-rose-100 font-extrabold text-sm px-4 py-2.5 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">delete_forever</span>
+                <span>Eliminar mi cuenta</span>
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -1353,6 +1704,32 @@ export default function ConfiguracionView({
                 Todos los meses registrados en tu cuenta.
               </p>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-surface-container-high bg-surface-container-low/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[22px]">download</span>
+              </span>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-on-surface">
+                  Exportar movimientos
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  Descarga un archivo CSV compatible con Excel con fecha, tipo, categoría,
+                  descripción y monto de todos tus movimientos.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openConfirm('export')}
+              disabled={historyCount === 0}
+              className="flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 font-extrabold text-sm px-4 py-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]">table_view</span>
+              <span>Exportar a CSV</span>
+            </button>
           </div>
 
           {dataMessage && (

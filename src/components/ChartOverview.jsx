@@ -24,7 +24,12 @@ ChartJS.register(
   Legend
 );
 
-export default function ChartOverview({ totalIncome, totalExpense, categoryExpenses }) {
+export default function ChartOverview({
+  totalIncome,
+  totalExpense,
+  categoryExpenses,
+  reduceMotion = false,
+}) {
   // Detecta la clase `dark` del <html> para ajustar textos, grillas y bordes del canvas.
   const [isDark, setIsDark] = useState(
     () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
@@ -65,6 +70,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
   const barOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: !reduceMotion,
     plugins: {
       legend: {
         display: false,
@@ -113,6 +119,7 @@ export default function ChartOverview({ totalIncome, totalExpense, categoryExpen
   const doughnutOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: !reduceMotion,
     plugins: {
       legend: {
         position: 'bottom',

@@ -94,6 +94,30 @@ body {
   }
 }
 
+/* Accesibilidad visual elegida por el usuario */
+html.pc-large-text {
+  font-size: 106.25%; /* 16px -> 17px en las utilidades basadas en rem */
+}
+
+html.pc-large-text body {
+  font-size: 16px;
+}
+
+html.pc-reduce-motion *:not(.animate-spin),
+html.pc-reduce-motion *::before,
+html.pc-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* El indicador de carga sigue girando para que no parezca trabado. */
+html.pc-reduce-motion .animate-spin {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}
+
 a {
   color: var(--color-primary);
   text-decoration: none;

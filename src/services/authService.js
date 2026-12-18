@@ -133,6 +133,24 @@ export const authService = {
   /**
    * Solicitud de recuperación de contraseña.
    */
+  /**
+   * Elimina la cuenta del usuario autenticado mediante la RPC
+   * `delete_own_account` (security definer, valida auth.uid()). Luego cierra
+   * la sesión local. Requiere la migración 0012 aplicada en Supabase.
+   */
+  async deleteAccount() {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase no está configurado.');
+    }
+    const { error } = await supabase.rpc('delete_own_account');
+    if (error) throw error;
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // La cuenta ya no existe: el cliente limpia la sesión local.
+    }
+  },
+
   async resetPassword(email) {
     if (!isSupabaseConfigured) {
       throw new Error('Supabase no está configurado.');

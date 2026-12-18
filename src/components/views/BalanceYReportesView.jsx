@@ -7,6 +7,10 @@ export default function BalanceYReportesView({
   totalExpense,
   balance,
   categoryExpenses,
+  showHormigaTip = true,
+  showFijosTip = true,
+  showCharts = true,
+  reduceMotion = false,
   onOpenCategory,
 }) {
   const isNegative = balance < 0;
@@ -308,13 +312,17 @@ export default function BalanceYReportesView({
       </div>
 
       {/* GRÁFICOS VISUALES COMPLEMENTARIOS DE CHART.JS */}
-      <ChartOverview
-        totalIncome={totalIncome}
-        totalExpense={totalExpense}
-        categoryExpenses={categoryExpenses}
-      />
+      {showCharts && (
+        <ChartOverview
+          totalIncome={totalIncome}
+          totalExpense={totalExpense}
+          categoryExpenses={categoryExpenses}
+          reduceMotion={reduceMotion}
+        />
+      )}
 
       {/* SECCIÓN 3: CONSEJOS SENCILLOS PARA CUIDAR TU BOLSILLO */}
+      {(showHormigaTip || showFijosTip) && (
       <div>
         <div className="flex items-center gap-2 mb-3 sm:mb-4">
           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm sm:text-base shrink-0">
@@ -332,6 +340,7 @@ export default function BalanceYReportesView({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {/* Consejo 1 */}
+          {showHormigaTip && (
           <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-6 border border-surface-container-high shadow-sm flex flex-col justify-between">
             <div className="flex items-start gap-3 mb-2">
               <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-2xl bg-surface-container-low text-primary flex items-center justify-center shrink-0">
@@ -356,8 +365,10 @@ export default function BalanceYReportesView({
               </p>
             </div>
           </div>
+          )}
 
           {/* Consejo 2 */}
+          {showFijosTip && (
           <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-6 border border-surface-container-high shadow-sm flex flex-col justify-between">
             <div className="flex items-start gap-3 mb-2">
               <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-2xl bg-surface-container-low text-primary flex items-center justify-center shrink-0">
@@ -384,8 +395,10 @@ export default function BalanceYReportesView({
               </p>
             </div>
           </div>
+          )}
         </div>
       </div>
+      )}
     </div>
   );
 }

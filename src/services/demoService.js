@@ -14,12 +14,17 @@
  */
 
 import { isValidTheme } from '../utils/theme.js';
+import {
+  normalizeInterfacePrefs,
+  DEFAULT_INTERFACE_PREFS,
+} from '../utils/interfacePrefs.js';
 
 const TRANSACTIONS_KEY = 'pocketcontrol:demo-transactions:v1';
 const MODE_KEY = 'pocketcontrol:demo-mode:v1';
 const HOME_VIEW_KEY = 'pocketcontrol:demo-home-view:v1';
 const AVATAR_KEY = 'pocketcontrol:demo-avatar:v1';
 const THEME_KEY = 'pocketcontrol:demo-theme:v1';
+const INTERFACE_PREFS_KEY = 'pocketcontrol:demo-interface-prefs:v1';
 
 /** Límite defensivo: la demo no puede crecer sin control en el navegador. */
 const MAX_DEMO_TRANSACTIONS = 300;
@@ -290,4 +295,29 @@ export function saveDemoTheme(theme) {
   } catch {
     // Sin localStorage el tema sigue en memoria durante la sesión.
   }
+}
+
+/** Preferencias de interfaz de la demo (modo discreto, recordatorio, resumen). */
+export function loadDemoInterfacePrefs() {
+  const storage = getStorage('local');
+  if (!storage) return { ...DEFAULT_INTERFACE_PREFS };
+  try {
+    const raw = storage.getItem(INTERFACE_PREFS_KEY);
+    if (!raw) return { ...DEFAULT_INTERFACE_PREFS };
+    return normalizeInterfacePrefs(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_INTERFACE_PREFS };
+  }
+}
+
+export function saveDemoInterfacePrefs(prefs) {
+  const storage = getStorage('local');
+  const normalized = normalizeInterfacePrefs(prefs);
+  if (!storage) return normalized;
+  try {
+    storage.setItem(INTERFACE_PREFS_KEY, JSON.stringify(normalized));
+  } catch {
+    // Sin localStorage las preferencias siguen en memoria durante la sesión.
+  }
+  return normalized;
 }
